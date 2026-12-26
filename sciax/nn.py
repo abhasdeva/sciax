@@ -11,8 +11,9 @@ class Linear(Function):
     Create it with `linear`.
 
     Attributes:
-        w: Weights, an array of shape (in_features, out_features).
-        b: Biases, an array of shape (out_features,).
+        w: Weights, an array of shape (in_features, *shape), where shape is the shape
+            of the output.
+        b: Biases, an array with the shape of the output.
     """
 
     def __init__(self, expr: Expr, w: ArrayValue, b: ArrayValue) -> None:
@@ -22,7 +23,7 @@ class Linear(Function):
         self.b = b
 
 
-def linear(expr: Expr, out_features: int) -> Linear:
+def linear(expr: Expr, shape: int | tuple[int, ...]) -> Linear:
     """Apply a linear layer, `expr @ w + b`.
 
     The weights start at zero, which can't be trained in networks with several
@@ -32,19 +33,19 @@ def linear(expr: Expr, out_features: int) -> Linear:
     Args:
         expr: Input of the layer, a function of arguments with a shape. For each
             point, its value must be an array whose last axis holds the input features.
-        out_features: Length of the output.
+        shape: Shape of the output for each point, where a whole number n means an
+            array of n numbers and `()` means a single number.
 
     Returns:
-        The output of the layer, with out_features as the last axis. Its weights
-        are its attributes `w` and `b`.
+        The output of the layer. Its weights are its attributes `w` and `b`.
 
     Raises:
         TypeError: If expr doesn't contain arguments.
-        ValueError: If the value of expr is a single number, or an argument in it
-            has no shape.
+        ValueError: If shape has more than one axis, the value of expr is a single
+            number, or an argument in it has no shape.
 
     Example:
-        x = argument(0, shape=2)
+        x = argument(shape=2)
         layer1 = nn.linear(x, 8)
         layer2 = nn.linear(tanh(layer1), 1)
         nn.init(layer2, seed=0)
@@ -52,6 +53,9 @@ def linear(expr: Expr, out_features: int) -> Linear:
     """
     if not isinstance(expr, Function):
         raise TypeError("linear needs a function of arguments")
+    shape = (shape,) if isinstance(shape, int) else tuple(shape)
+    if len(shape) > 1:
+        raise ValueError(f"the output can have at most one axis, got shape {shape}")
 
     def evaluate(*points: jax.Array) -> jax.Array:
         return expr._evaluate(dict(zip(expr._variables, points)))
@@ -66,20 +70,20 @@ def linear(expr: Expr, out_features: int) -> Linear:
                 f"shape, such as argument({v.position}, shape=2)"
             )
         points.append(jax.ShapeDtypeStruct(v.shape, dtype))
-    shape = jax.eval_shape(evaluate, *points).shape
-    if not shape:
+    in_shape = jax.eval_shape(evaluate, *points).shape
+    if not in_shape:
         raise ValueError(
             "linear needs an array of features, got a single number; "
-            "for one input number, use argument(0, shape=1)"
+            "for one input number, use argument(shape=1)"
         )
-    in_features = shape[-1]
+    in_features = in_shape[-1]
     bound = in_features**-0.5
 
     def initializer(key: jax.Array, shape: tuple[int, ...]) -> jax.Array:
         return jax.random.uniform(key, shape, minval=-bound, maxval=bound)
 
-    w = ArrayValue(jnp.zeros((in_features, out_features)), initializer)
-    b = ArrayValue(jnp.zeros((out_features,)), initializer)
+    w = ArrayValue(jnp.zeros((in_features, *shape)), initializer)
+    b = ArrayValue(jnp.zeros(shape), initializer)
     return Linear(expr, w, b)
 
 

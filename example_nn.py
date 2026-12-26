@@ -9,7 +9,7 @@ def main() -> None:
     targets = array([[0], [1], [1], [0]])
 
     # 2. Build the network as a function of one input point
-    x = argument(0, shape=2)
+    x = argument(shape=2)
     layer1 = nn.linear(x, 8)
     layer2 = nn.linear(nn.relu(layer1), 1)
     model = nn.sigmoid(layer2)

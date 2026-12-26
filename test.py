@@ -3,7 +3,7 @@ import jax.numpy as jnp
 
 from sciax import argument, derivative, sin
 
-x = argument(0, shape=())
+x = argument(shape=())
 df = derivative(sin(x), x)
 test_val = 0.5
 print(f"d/dx sin(x) at {test_val}: {df(test_val):.4f} (expected: {jnp.cos(test_val):.4f})")

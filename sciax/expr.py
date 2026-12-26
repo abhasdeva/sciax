@@ -33,7 +33,7 @@ class Expr:
             and JAX arrays are stored as an `Array` whose value can't be set.
 
     Example:
-        x = argument(0, shape=())
+        x = argument(shape=())
         g = Expr(lambda v: jnp.stack([v, v**2]), (x,))
     """
 

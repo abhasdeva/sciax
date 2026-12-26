@@ -1,17 +1,32 @@
 # sciax
 
+**Scientific computing with JAX that reads like math.**
+
 Write neural networks and differential equations in Python the way you would
-write them in maths. sciax is a small symbolic library built on
+write them on paper. sciax is a small symbolic library built on
 [JAX](https://github.com/jax-ml/jax).
 
 ```python
+from math import pi
+
+from sciax import argument, array, nn, sin, tanh
+from sciax import derivative as D
+
+# A small network that gives one number at each point (x, t)
+p = argument(shape=2)
+x, t = p
+network = nn.linear(tanh(nn.linear(p, 16)), shape=())
+nn.init(network, seed=0)
+
+# The heat equation, with an unknown constant k
 u = sin(pi * x) + t * x * (1 - x) * network
-residual = derivative(u, wrt=t) - k * derivative(derivative(u, wrt=x), wrt=x)
+k = array(0.0)
+residual = D(u, t) - k * D(D(u, x), x)
 ```
 
-These two lines, from [example_heat.py](example_heat.py), are a heat equation
-whose solution contains a neural network. The unknown constant `k` is fitted to
-measurements together with the network.
+The last line is the heat equation, ∂u/∂t = k ∂²u/∂x², with everything moved to one
+side. Its solution `u` contains a neural network. Training makes `residual` small
+and fits `u` to measurements, which finds the network's weights and `k` together.
 
 - Models, losses, and derivatives are all functions that you can call, combine,
   and differentiate again.
@@ -46,6 +61,9 @@ u(3.0, 5.0)                     # 15.14112
 derivative(u, wrt=x)(3.0, 5.0)  # 4.0100074
 u(x, 0.0)                       # a new function of x, with t = 0
 u([1.0, 3.0], [2.0, 5.0])       # two points at once
+
+# The slope at each point, because x and t have the shape of a single number
+derivative(u, wrt=x)([1.0, 3.0], [2.0, 5.0])
 ```
 
 ## Training a network
@@ -54,19 +72,20 @@ u([1.0, 3.0], [2.0, 5.0])       # two points at once
 from sciax import argument, array, arrays, derivative, jit, mean, nn
 
 # The model is a function of one input point with 2 numbers
-x = argument(0, shape=2)
+x = argument(shape=2)
 layer1 = nn.linear(x, 8)
 layer2 = nn.linear(nn.relu(layer1), 1)
 model = nn.sigmoid(layer2)
 nn.init(model, seed=42)
 
-# The loss is a function of a whole dataset, so its inputs have no shape
+# The loss is a function of a whole dataset, so its inputs have no shape.
+# model(X) applies the model to every point in it
 X = argument(0)
 Y = argument(1)
 loss = mean((model(X) - Y) ** 2)
 
 params = arrays(model)
-grad = jit(derivative(loss, wrt=params))
+grad = jit(derivative(loss, wrt=params))  # sciax's jit, since jax.jit keeps old weights
 
 inputs = array([[0, 0], [0, 1], [1, 0], [1, 1]])
 targets = array([[0], [1], [1], [0]])
@@ -76,16 +95,6 @@ for _ in range(1000):
 
 model([0.0, 1.0])               # close to 1
 ```
-
-## Good to know
-
-- **With or without a shape:** an argument with a shape is one point, and extra
-  leading axes are a batch of points. Derivatives are then taken at each point. An
-  argument without a shape is a whole array, such as a dataset. Use `model(X)` in a
-  loss, not `model`, so that each prediction is compared with its own target.
-- **Compiling:** use `sciax.jit`, not `jax.jit`, which would keep using old weights.
-- **Changing arrays:** `p -= 0.1` changes an array in place, and `p = p - 0.1` makes
-  a new expression.
 
 ## Examples
 

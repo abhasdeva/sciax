@@ -116,7 +116,7 @@ def array(
         ValueError: If value is not a single number and its shape is not shape.
 
     Example:
-        x = argument(0, shape=())
+        x = argument(shape=())
         k = array()
         model = exp(-k*x)
 

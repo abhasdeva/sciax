@@ -95,7 +95,9 @@ class Component(Function):
         self.index = index
 
 
-def argument(position: int, shape: int | tuple[int, ...] | None = None) -> Argument:
+def argument(
+    position: int = 0, shape: int | tuple[int, ...] | None = None
+) -> Argument:
     """Create the argument at a position of a function.
 
     Expressions built from arguments are functions, which are called with one value
@@ -104,8 +106,9 @@ def argument(position: int, shape: int | tuple[int, ...] | None = None) -> Argum
     defined separately, call them with the same argument first: `f(x) + g(x)`.
 
     Args:
-        position: Position among the arguments, starting at 0. A function that
-            contains only the argument at position 1 still takes two arguments.
+        position: Position among the arguments, starting at 0, which is the default
+            for functions of one argument. A function that contains only the
+            argument at position 1 still takes two arguments.
         shape: Shape of one point, where a whole number n means a point in R^n and
             `()` means a single number. Extra leading axes of the value passed are
             then a batch, and the function and its derivatives are computed for
@@ -120,6 +123,10 @@ def argument(position: int, shape: int | tuple[int, ...] | None = None) -> Argum
         ValueError: If position is negative or a size in shape is less than 1.
 
     Example:
+        p = argument(shape=2)            # the only argument, a point in R^2
+        f = p[0] * p[1]
+        f([3.0, 5.0])
+
         x = argument(0, shape=())
         t = argument(1, shape=())
         u = x*t + sin(x)

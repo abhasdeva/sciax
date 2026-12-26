@@ -1,7 +1,8 @@
 import random
 from math import pi
 
-from sciax import argument, array, arrays, derivative, exp, jit, mean, nn, sin, tanh
+from sciax import argument, array, arrays, exp, jit, mean, nn, sin, tanh
+from sciax import derivative as D
 
 
 def main() -> None:
@@ -11,12 +12,11 @@ def main() -> None:
     # and find the unknown k from noisy measurements of u
 
     # 1. Build the network as a function of one point (x, t)
-    p = argument(0, shape=2)
+    p = argument(shape=2)
     x, t = p
     layer1 = nn.linear(p, 16)
     layer2 = nn.linear(tanh(layer1), 16)
-    layer3 = nn.linear(tanh(layer2), 1)
-    network = layer3[0]
+    network = nn.linear(tanh(layer2), shape=())  # a single number
     nn.init(network, seed=0)
 
     # 2. Write the solution so that it always has the right values at the start and
@@ -25,7 +25,7 @@ def main() -> None:
 
     # 3. Write the equation, which the solution satisfies where the residual is zero
     k = array(0.0)
-    residual = derivative(u, wrt=t) - k * derivative(derivative(u, wrt=x), wrt=x)
+    residual = D(u, t) - k * D(D(u, x), x)
 
     # 4. Take measurements at random points, using the exact solution for the true k
     true_k = 0.1
@@ -48,7 +48,7 @@ def main() -> None:
 
     # 6. Minimize it with respect to the weights and k
     params = arrays(residual)
-    grad = jit(derivative(loss, wrt=params))
+    grad = jit(D(loss, wrt=params))
     learning_rate = 1.0
 
     for epoch in range(6001):

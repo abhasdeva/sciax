@@ -25,7 +25,7 @@ from sciax import (
 
 print("Testing derivatives:\n")
 
-x = argument(0, shape=())
+x = argument(shape=())
 test_val = 0.5
 
 # Inverse trigonometric
@@ -71,7 +71,7 @@ print(f"  d/dx expm1(x) at {test_val}: {df(test_val):.4f} (expected: {jnp.exp(te
 
 # Binary functions (using tensor)
 print("\nBinary functions (tensor-based):")
-t = argument(0, shape=2)
+t = argument(shape=2)
 test_vals = jnp.array([0.5, 1.5])
 
 f = atan2(t[0], t[1])

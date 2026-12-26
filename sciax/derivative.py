@@ -52,7 +52,7 @@ def derivative(
             contains a different argument with the same position as one in f.
 
     Example:
-        x = argument(0, shape=())
+        x = argument(shape=())
         k = array(1.0)
         u = exp(-k*x)
         derivative(u, wrt=x)(2.0)

@@ -41,7 +41,7 @@ df_fwd = derivative(f, x, mode="fwd")
 print("f'(2.0) [fwd]:", df_fwd(2.0))
 
 # --- Tensor input with slicing ---
-t = argument(0, shape=2)
+t = argument(shape=2)
 
 # f(t) = sin(t[0]) + exp(t[1])
 g = sin(t[0]) + exp(t[1])
