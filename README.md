@@ -87,14 +87,13 @@ X = argument(0)
 Y = argument(1)
 loss = mean((model(X) - Y) ** 2)
 
-params = arrays(model)
+params = arrays(model)  # all the weights, as one vector
 grad = jit(derivative(loss, wrt=params))  # sciax's jit, since jax.jit keeps old weights
 
 inputs = array([[0, 0], [0, 1], [1, 0], [1, 1]])
 targets = array([[0], [1], [1], [0]])
 for _ in range(1000):
-    for p, g in zip(params, grad(inputs, targets)):
-        p.value -= 0.5 * g
+    params.value -= 0.5 * grad(inputs, targets)
 
 model([0.0, 1.0])               # close to 1
 ```

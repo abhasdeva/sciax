@@ -6,6 +6,7 @@ from sciax import (
     acos,
     argument,
     array,
+    arrays,
     asin,
     atan2,
     ceil,
@@ -84,12 +85,11 @@ ys = 2.5 * exp(-0.7*xs)
 X = argument(0)  # an argument without a shape is a whole array
 Y = argument(1)
 loss = mean((model(X) - Y) ** 2)
-params = [a, b]
+params = arrays(a, b)
 grad = jit(derivative(loss, wrt=params))
 
 for _ in range(4000):
-    for p, g in zip(params, grad(xs, ys)):
-        p.value -= 0.1*g
+    params.value -= 0.1 * grad(xs, ys)
 print(f"\nFit: a = {a:.3f}, b = {b:.3f} (expected: 2.5, 0.7)")
 
 # --- Chained expressions ---

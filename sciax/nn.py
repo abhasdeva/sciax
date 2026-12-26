@@ -96,7 +96,7 @@ def init(expr: Expr, seed: int) -> None:
         seed: Whole number that determines the random values. The same seed
             always gives the same values.
     """
-    found = arrays(expr)
+    found = arrays(expr).args
     for a, k in zip(found, jax.random.split(jax.random.key(seed), len(found))):
         if a.initializer is not None:
             a.value = a.initializer(k, a.value.shape)

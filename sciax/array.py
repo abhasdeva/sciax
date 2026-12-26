@@ -1,3 +1,4 @@
+import itertools
 from collections.abc import Callable, Sequence
 from typing import Any, NoReturn
 
@@ -11,6 +12,22 @@ from .expr import Array, Expr, walk
 # The arrays used by each function that `jit` is tracing, innermost last, with
 # the value each one had before.
 traces: list[dict["ArrayValue", Any]] = []
+
+
+def _reject_in_place(array: Array, other: Any) -> NoReturn:
+    """Explain how to change an array, for operators such as `a -= 0.5`.
+
+    Without this, Python would run `a = a - 0.5`, which leaves the array as it is.
+    """
+    raise TypeError(
+        "an array is changed through its value: use a.value -= ... instead of "
+        "a -= ..., or a = a - ... to make a new expression"
+    )
+
+
+def _join(*values: jax.Array) -> jax.Array:
+    """Join the numbers of several arrays into one vector."""
+    return jnp.concatenate([jnp.ravel(v) for v in values])
 
 
 class ArrayValue(Array):
@@ -69,15 +86,43 @@ class ArrayValue(Array):
             )
         self._value = new.astype(old.dtype)
 
-    def _reject_in_place(self, other: Any) -> NoReturn:
-        """Explain how to change the array, for operators such as `a -= 0.5`.
+    __iadd__ = __isub__ = __imul__ = __itruediv__ = _reject_in_place
+    __ipow__ = __imatmul__ = _reject_in_place
 
-        Without this, Python would run `a = a - 0.5`, which leaves the array as it is.
+
+class ArrayVector(Array):
+    """The numbers of several arrays joined into one vector.
+
+    Create it with `arrays`. It has no numbers of its own: its value is joined from
+    the arrays, and setting it changes the arrays.
+
+    Attributes:
+        args: The arrays, in the order in which their numbers are joined.
+    """
+
+    def __init__(self, items: tuple[ArrayValue, ...]) -> None:
+        """Join arrays that have values of their own."""
+        super().__init__(_join, items)
+
+    @property
+    def value(self) -> jax.Array:
+        """The current numbers of all the arrays, as one vector.
+
+        Setting it needs a vector of the same length, and gives every array its part.
         """
-        raise TypeError(
-            "an array is changed through its value: use a.value -= ... instead of "
-            "a -= ..., or a = a - ... to make a new expression"
-        )
+        return super().value
+
+    @value.setter
+    def value(self, value: ArrayLike) -> None:
+        if isinstance(value, Expr):
+            raise TypeError("can't set arrays to an expression; use its .value")
+        new = jnp.asarray(value)
+        sizes = [a.value.size for a in self.args]
+        if new.shape != (sum(sizes),):
+            raise ValueError(f"value has shape {new.shape}, expected {(sum(sizes),)}")
+        parts = jnp.split(new, list(itertools.accumulate(sizes[:-1])))
+        for a, part in zip(self.args, parts):
+            a.value = part.reshape(a.value.shape)
 
     __iadd__ = __isub__ = __imul__ = __itruediv__ = _reject_in_place
     __ipow__ = __imatmul__ = _reject_in_place
@@ -135,22 +180,36 @@ def array(
     return ArrayValue(data)
 
 
-def arrays(expr: Expr) -> list[ArrayValue]:
-    """Return the arrays in an expression, such as all the weights of a network.
+def arrays(*exprs: Expr) -> ArrayVector:
+    """Join all the arrays in expressions into one vector, for fitting them together.
+
+    The result is an array like any other, except that setting its value changes the
+    arrays it consists of. `derivative` accepts it in wrt and then gives a vector of
+    the same length.
 
     Args:
-        expr: Expression to search.
+        *exprs: Expressions to search, such as a network, or the arrays themselves.
 
     Returns:
-        Every array in expr that was created with `array` or by a layer, each of
-        them once. That includes constants created with `array`, so use plain
-        numbers for constants that shouldn't be fitted.
+        A vector of the numbers of every array that was created with `array` or by a
+        layer, each of them once. That includes constants created with `array`, so
+        use plain numbers for constants that shouldn't be fitted.
+
+    Raises:
+        ValueError: If the expressions contain no such array.
 
     Example:
         params = arrays(model)
-        grad = derivative(loss, wrt=params)
+        grad = jit(derivative(loss, wrt=params))
+        params.value -= 0.1 * grad(inputs, targets)
+
+        params = arrays(a, b)            # only these two
     """
-    return [node for node in walk(expr) if isinstance(node, ArrayValue)]
+    nodes = [node for expr in exprs for node in walk(expr)]
+    found = tuple(dict.fromkeys(n for n in nodes if isinstance(n, ArrayValue)))
+    if not found:
+        raise ValueError("there are no arrays in the expression")
+    return ArrayVector(found)
 
 
-__all__ = ["ArrayValue", "array", "arrays", "traces"]
+__all__ = ["ArrayValue", "ArrayVector", "array", "arrays", "traces"]

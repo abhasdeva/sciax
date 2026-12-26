@@ -97,8 +97,7 @@ grad = jit(D(loss, wrt=params))
 history = []
 for step in range(6001):
     history.append(float(k))
-    for param, g in zip(params, grad(*data)):
-        param.value -= 1.0 * g
+    params.value -= 1.0 * grad(*data)
 
 print(f"k = {k:.4f}")
 ```

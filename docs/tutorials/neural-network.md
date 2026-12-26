@@ -111,14 +111,17 @@ print(loss(inputs, targets))
 
 ## Training
 
-You don't have to list the weights yourself, because `arrays` finds all of them:
+You don't have to list the weights yourself. `arrays` finds all of them in the model
+and joins them into one vector:
 
 ```{code-cell}
 params = arrays(model)
 
-for param in params:
-    print(param.value.shape)
+print(params.value.shape)
 ```
+
+These are 2 × 16 weights and 16 numbers $b$ for the first layer, and 16 weights and one
+number $b$ for the second.
 
 The rest is the same as when you fitted a curve:
 
@@ -128,8 +131,7 @@ grad = jit(derivative(loss, wrt=params))
 for step in range(2001):
     if step % 500 == 0:
         print(f"Step {step:4d}: loss {loss(inputs, targets):.4f}")
-    for param, g in zip(params, grad(inputs, targets)):
-        param.value -= 2.0 * g
+    params.value -= 2.0 * grad(inputs, targets)
 ```
 
 ## The result

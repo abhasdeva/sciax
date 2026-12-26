@@ -48,7 +48,7 @@ Numbers that you want to find are created with `array`. They need a first guess,
 and 0 is good enough here:
 
 ```{code-cell}
-from sciax import argument, array, derivative, exp, jit, mean
+from sciax import argument, array, arrays, derivative, exp, jit, mean
 
 a = array(0.0)
 b = array(0.0)
@@ -90,10 +90,10 @@ measurement.
 ## The gradient
 
 The derivative of the loss with respect to `a` and `b` tells you how to change them.
-With a list in `wrt`, you get a list of derivatives:
+`arrays` joins the two into one vector, and the derivative is then a vector too:
 
 ```{code-cell}
-params = [a, b]
+params = arrays(a, b)
 grad = jit(derivative(loss, wrt=params))
 
 print(grad(times, measured))
@@ -107,16 +107,16 @@ sciax, because `jax.jit` would keep using the old values of `a` and `b`.
 
 ## Training
 
-`a` and `b` are variables, and `a.value` is the number that `a` holds right now. Now
-change these numbers in many small steps against the gradient. `model` and `loss`
-always use the current ones:
+`a` and `b` are variables, and `a.value` is the number that `a` holds right now.
+`params.value` is a vector with both numbers, and setting it changes `a` and `b`. Now
+take many small steps against the gradient. `model` and `loss` always use the current
+numbers:
 
 ```{code-cell}
 history = []
 for step in range(300):
     history.append(float(loss(times, measured)))
-    for p, g in zip(params, grad(times, measured)):
-        p.value -= 0.3 * g
+    params.value -= 0.3 * grad(times, measured)
 
 print(f"a = {a:.3f}, b = {b:.3f}")
 ```
@@ -158,7 +158,7 @@ Every fit in sciax has these four steps:
 
 1. Write a **model** with `array` for the unknown numbers.
 2. Write a **loss** as a function of the whole dataset.
-3. Get its **gradient** with `derivative` and `jit`.
+3. Get its **gradient** with `arrays`, `derivative`, and `jit`.
 4. **Update** the unknown numbers in a loop.
 
 **Try it yourself:** the tea cools down to room temperature, not to 0. Add a third

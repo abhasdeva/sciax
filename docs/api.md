@@ -6,7 +6,7 @@ networks, which are in `sciax.nn`.
 An expression that contains arguments is a **function**, and you can call it. Any
 other expression is an **array**, which has a value. You can print it, loop over it, or
 turn it into a plain number with `float`. `.value` gives the value as a JAX array. For
-arrays made with `array` or by a layer, setting `.value` changes them.
+arrays made with `array` or `arrays` or by a layer, setting `.value` changes them.
 
 ## Building expressions
 

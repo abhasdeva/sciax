@@ -7,7 +7,7 @@ import jax.numpy as jnp
 from jax.flatten_util import ravel_pytree
 
 from .argument import Argument, Component
-from .array import ArrayValue
+from .array import ArrayValue, ArrayVector
 from .expr import Expr, ExprT, Function, walk
 
 
@@ -33,8 +33,9 @@ def derivative(
         wrt: What to differentiate with respect to, or a sequence of these. An
             argument of the function gives the gradient, and one of its components
             gives that partial derivative. An array gives the derivative with
-            respect to its value, which must be floating-point. Any other
-            subexpression is treated as an independent variable.
+            respect to its value, which must be floating-point, and `arrays` gives
+            one for all the numbers it joins. Any other subexpression is treated as
+            an independent variable.
         mode: Forward- or reverse-mode differentiation. Both give the same
             result, but reverse is usually faster if f has fewer outputs than wrt
             has numbers.
@@ -67,8 +68,14 @@ def derivative(
             "use argument(0), argument(1), ... for the inputs of a function"
         )
     selected = [wrt] if isinstance(wrt, Expr) else list(wrt)
-    sources = [w.argument if isinstance(w, Component) else w for w in selected]
-    targets = list(dict.fromkeys(sources))
+    # What to differentiate with respect to first, to get the result for each wrt.
+    sources = [
+        w.args
+        if isinstance(w, ArrayVector)
+        else (w.argument if isinstance(w, Component) else w,)
+        for w in selected
+    ]
+    targets = list(dict.fromkeys(itertools.chain(*sources)))
     nodes = walk(f)
     for target in targets:
         if not isinstance(target, Argument) and target not in nodes:
@@ -114,12 +121,26 @@ def derivative(
         derivatives: dict[Expr, Any] = {}
         for group in filter(None, groups):
             derivatives.update(zip(group, differentiate(group)))
-        results = [
-            jax.tree.map(lambda d, i=w.index: d[..., i], derivatives[source])
-            if isinstance(w, Component)
-            else derivatives[source]
-            for w, source in zip(selected, sources)
-        ]
+
+        def select(w: Expr, source: tuple[Expr, ...]) -> Any:
+            parts = [derivatives[s] for s in source]
+            if isinstance(w, Component):
+                return jax.tree.map(lambda d: d[..., w.index], parts[0])
+            if isinstance(w, ArrayVector):
+                ndims = [jnp.ndim(known[s]) for s in source]
+                return jax.tree.map(
+                    lambda *ds: jnp.concatenate(
+                        [
+                            d.reshape(*d.shape[: d.ndim - n], -1)
+                            for d, n in zip(ds, ndims)
+                        ],
+                        axis=-1,
+                    ),
+                    *parts,
+                )
+            return parts[0]
+
+        results = [select(w, source) for w, source in zip(selected, sources)]
         return results[0] if isinstance(wrt, Expr) else results
 
     return Expr(evaluate_derivative, args)

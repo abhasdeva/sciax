@@ -110,8 +110,7 @@ grad = jit(D(loss, wrt=params))
 for step in range(2001):
     if step % 500 == 0:
         print(f"Step {step:4d}: loss {loss(grid_points):.6f}")
-    for param, g in zip(params, grad(grid_points)):
-        param.value -= 0.5 * g
+    params.value -= 0.5 * grad(grid_points)
 ```
 
 The gradient of this loss contains three derivatives inside each other: two with

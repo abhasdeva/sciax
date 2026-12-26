@@ -94,18 +94,19 @@ print("sciax.jit:", compiled_by_sciax(1.0))
 
 ## Fitting a constant by accident
 
-`arrays` returns every array in an expression, including those that you created for
+`arrays` joins every array in an expression, including those that you created for
 constants:
 
 ```{code-cell}
 gravity = array(9.81)
 speed = array(0.0)
 
-print(len(arrays(speed - gravity * x)))
-print(len(arrays(speed - 9.81 * x)))
+print(arrays(speed - gravity * x))
+print(arrays(speed - 9.81 * x))
 ```
 
-Write constants as plain numbers, or list the arrays you want to fit yourself.
+In the first case, training would change `gravity` too. Write constants as plain
+numbers, or name the arrays that you want to fit, as in `arrays(speed)`.
 
 ## Changing an array without `.value`
 

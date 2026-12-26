@@ -28,8 +28,7 @@ def main() -> None:
     for epoch in range(1000):
         if epoch % 200 == 0:
             print(f"Epoch {epoch:04d} -> Loss: {loss(inputs, targets):.4f}")
-        for p, g in zip(params, grad(inputs, targets)):
-            p.value -= learning_rate * g
+        params.value -= learning_rate * grad(inputs, targets)
 
     print("\n--- Final Model ---")
     for point, prediction, expected in zip(inputs.value, model(inputs), targets.value):
