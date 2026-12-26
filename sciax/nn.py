@@ -1,8 +1,8 @@
 import jax
 import jax.numpy as jnp
 
-from .expr import Expr, Function
 from .array import ArrayValue
+from .expr import Expr, Function, walk
 
 
 class Linear(Function):
@@ -26,7 +26,7 @@ def linear(expr: Expr, out_features: int) -> Linear:
     """Apply a linear layer, `expr @ w + b`.
 
     The weights start at zero, which can't be trained in networks with several
-    layers. Call `init` to draw them uniformly between -1/sqrt(in_features) and
+    layers. Call `nn.init` to draw them uniformly between -1/sqrt(in_features) and
     1/sqrt(in_features).
 
     Args:
@@ -44,9 +44,9 @@ def linear(expr: Expr, out_features: int) -> Linear:
 
     Example:
         x = coordinates(2)
-        layer1 = linear(x, 8)
-        layer2 = linear(tanh(layer1), 1)
-        init(layer2, seed=0)
+        layer1 = nn.linear(x, 8)
+        layer2 = nn.linear(tanh(layer1), 1)
+        nn.init(layer2, seed=0)
         params = [layer1.w, layer1.b, layer2.w, layer2.b]
     """
     if not isinstance(expr, Function):
@@ -75,4 +75,34 @@ def linear(expr: Expr, out_features: int) -> Linear:
     return Linear(expr, w, b)
 
 
-__all__ = ["Linear", "linear"]
+def init(expr: Expr, seed: int) -> None:
+    """Give the weights in an expression random starting values, in place.
+
+    Args:
+        expr: Expression whose weights to set, usually a network. Arrays created
+            with `array` keep their value.
+        seed: Whole number that determines the random values. The same seed
+            always gives the same values.
+    """
+    arrays = [node for node in walk(expr) if isinstance(node, ArrayValue)]
+    for a, k in zip(arrays, jax.random.split(jax.random.key(seed), len(arrays))):
+        if a.initializer is not None:
+            a.value = a.initializer(k, a.value.shape)
+
+
+def relu(expr: Expr) -> Expr:
+    """Apply the rectified linear unit, `maximum(expr, 0)`, elementwise."""
+    return Expr(jax.nn.relu, (expr,))
+
+
+def sigmoid(expr: Expr) -> Expr:
+    """Apply the logistic function, `1 / (1 + exp(-expr))`, elementwise."""
+    return Expr(jax.nn.sigmoid, (expr,))
+
+
+def log_softmax(expr: Expr) -> Expr:
+    """Return the logarithm of the softmax of expr over its last axis."""
+    return Expr(jax.nn.log_softmax, (expr,))
+
+
+__all__ = ["Linear", "init", "linear", "log_softmax", "relu", "sigmoid"]

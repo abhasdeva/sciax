@@ -5,7 +5,7 @@ import jax
 import jax.numpy as jnp
 from jax.typing import ArrayLike, DTypeLike
 
-from .expr import Array, Expr, walk
+from .expr import Array, Expr
 
 # The arrays used by each function that `jit` is tracing, innermost last, with
 # the value each one had before.
@@ -15,12 +15,12 @@ traces: list[dict["ArrayValue", Any]] = []
 class ArrayValue(Array):
     """An array with a value of its own, rather than one computed from others.
 
-    Create it with `array`. Layers such as `linear` create their own for their
+    Create it with `array`. Layers such as `nn.linear` create their own for their
     weights.
 
     Attributes:
         initializer: Function that draws a random starting value from a JAX key
-            and a shape, or None if `init` should keep the current value.
+            and a shape, or None if `nn.init` should keep the current value.
     """
 
     def __init__(
@@ -141,24 +141,4 @@ def array(
     return ArrayValue(data)
 
 
-def init(expr: Expr, seed: int) -> None:
-    """Give the weights in an expression random starting values, in place.
-
-    Args:
-        expr: Expression whose weights to set, usually a network. Arrays created with
-            `array` keep their value.
-        seed: Whole number that determines the random values. The same seed
-            always gives the same values.
-    """
-    arrays = array_values(expr)
-    for a, k in zip(arrays, jax.random.split(jax.random.key(seed), len(arrays))):
-        if a.initializer is not None:
-            a.value = a.initializer(k, a.value.shape)
-
-
-def array_values(expr: Expr) -> list[ArrayValue]:
-    """Return the distinct arrays in expr that hold a value, in a fixed order."""
-    return [node for node in walk(expr) if isinstance(node, ArrayValue)]
-
-
-__all__ = ["ArrayValue", "array", "array_values", "init", "traces"]
+__all__ = ["ArrayValue", "array", "traces"]

@@ -1,7 +1,6 @@
 from collections.abc import Callable
 from typing import Any
 
-import jax.nn
 import jax.numpy as jnp
 
 from .expr import Expr
@@ -63,11 +62,6 @@ minimum = _wrap_binary(jnp.minimum)
 power = _wrap_binary(jnp.power)
 
 
-# Activation functions
-relu = _wrap_unary(jax.nn.relu)
-sigmoid = _wrap_unary(jax.nn.sigmoid)
-log_softmax = _wrap_unary(jax.nn.log_softmax)
-
 __all__ = [
     # Trigonometric
     "sin", "cos", "tan",
@@ -88,6 +82,4 @@ __all__ = [
     "sum", "mean",
     # Binary functions
     "atan2", "maximum", "minimum", "power",
-    # Activation functions
-    "relu", "sigmoid", "log_softmax",
 ]

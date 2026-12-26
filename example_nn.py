@@ -1,6 +1,4 @@
-from sciax import (
-    array, coordinates, derivative, init, jit, linear, mean, relu, sigmoid,
-)
+from sciax import array, coordinates, derivative, jit, mean, nn
 
 
 def main() -> None:
@@ -12,10 +10,10 @@ def main() -> None:
 
     # 2. Build the network as a function of one input point
     x = coordinates(2)
-    layer1 = linear(x, 8)
-    layer2 = linear(relu(layer1), 1)
-    model = sigmoid(layer2)
-    init(model, seed=42)
+    layer1 = nn.linear(x, 8)
+    layer2 = nn.linear(nn.relu(layer1), 1)
+    model = nn.sigmoid(layer2)
+    nn.init(model, seed=42)
 
     # 3. Minimize the loss with respect to the weights, which the model then uses
     loss = lambda X, Y: mean((model(X) - Y) ** 2)
