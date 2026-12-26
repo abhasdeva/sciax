@@ -1,0 +1,46 @@
+"""Sphinx configuration for the sciax documentation."""
+
+from importlib.metadata import version as package_version
+from typing import Any
+
+from sphinx.application import Sphinx
+
+project = "sciax"
+author = "Abhas Deva"
+copyright = "2026, Abhas Deva"
+version = release = package_version("sciax")
+
+extensions = ["myst_nb", "sphinx.ext.autodoc", "sphinx.ext.napoleon"]
+exclude_patterns = ["_build"]
+
+html_theme = "sphinx_book_theme"
+html_title = "sciax"
+html_theme_options = {
+    "repository_url": "https://github.com/abhasdeva/sciax",
+    "use_repository_button": True,
+    "navbar_persistent": [],  # the sidebar already has a search box
+}
+
+# Run the code in every page, and stop if any of it fails.
+nb_execution_mode = "force"
+nb_execution_raise_on_error = True
+myst_enable_extensions = ["colon_fence", "dollarmath"]
+
+# Docstrings use single backticks for code and describe types in words.
+default_role = "code"
+autodoc_typehints = "none"
+
+
+def mark_examples(
+    app: Sphinx, what: str, name: str, obj: Any, options: Any, lines: list[str]
+) -> None:
+    """Show the example that ends a docstring as code."""
+    if "Example:" in lines:
+        start = lines.index("Example:") + 1
+        code = [f"    {line}" for line in lines[start:]]
+        lines[start:] = ["    .. code-block:: python", "", *code]
+
+
+def setup(app: Sphinx) -> None:
+    """Register the hook, which has to run before napoleon reads the sections."""
+    app.connect("autodoc-process-docstring", mark_examples, priority=400)

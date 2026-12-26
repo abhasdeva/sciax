@@ -25,6 +25,7 @@ Repository = "https://github.com/abhasdeva/sciax"
 
 [dependency-groups]
 dev = ["pyright[nodejs]", "ruff"]
+docs = ["matplotlib", "myst-nb", "sphinx", "sphinx-book-theme"]
 
 [tool.setuptools]
 packages = ["sciax"]
