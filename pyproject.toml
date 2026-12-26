@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sciax"
+version = "0.1.0"
+description = "A symbolic expression library built on JAX"
+requires-python = ">=3.12"
+dependencies = ["jax>=0.9.2"]
+
+[dependency-groups]
+dev = ["pyright[nodejs]", "ruff"]
+
+[tool.setuptools]
+packages = ["sciax"]
+
+[tool.ruff.lint]
+# Sorting would break up the grouped imports and `__all__` lists.
+ignore = ["I001", "RUF022"]
+
+[tool.pyright]
+include = ["sciax", "example.py", "example_nn.py", "test.py", "test_derivatives.py"]
+venvPath = "."
+venv = ".venv"
