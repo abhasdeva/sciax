@@ -30,8 +30,8 @@ def linear(expr: Expr, out_features: int) -> Linear:
     1/sqrt(in_features).
 
     Args:
-        expr: Input of the layer, a function of coordinates. For each point, its
-            value must be an array whose last axis holds the input features.
+        expr: Input of the layer, a function of arguments with a shape. For each
+            point, its value must be an array whose last axis holds the input features.
         out_features: Length of the output.
 
     Returns:
@@ -39,30 +39,38 @@ def linear(expr: Expr, out_features: int) -> Linear:
         are its attributes `w` and `b`.
 
     Raises:
-        TypeError: If expr doesn't contain coordinates.
-        ValueError: If the value of expr is a single number.
+        TypeError: If expr doesn't contain arguments.
+        ValueError: If the value of expr is a single number, or an argument in it
+            has no shape.
 
     Example:
-        x = coordinates(2)
+        x = argument(0, shape=2)
         layer1 = nn.linear(x, 8)
         layer2 = nn.linear(tanh(layer1), 1)
         nn.init(layer2, seed=0)
         params = [layer1.w, layer1.b, layer2.w, layer2.b]
     """
     if not isinstance(expr, Function):
-        raise TypeError("linear needs a function of coordinates")
+        raise TypeError("linear needs a function of arguments")
 
     def evaluate(*points: jax.Array) -> jax.Array:
-        return jnp.asarray(expr._evaluate(dict(zip(expr._variables, points))))
+        return expr._evaluate(dict(zip(expr._variables, points)))
 
     # Trace one point to get the shape without computing any values.
     dtype = jnp.result_type(float)
-    points = (jax.ShapeDtypeStruct(v.shape, dtype) for v in expr._variables)
+    points = []
+    for v in expr._variables:
+        if v.shape is None:
+            raise ValueError(
+                "linear needs to know the number of features; give the argument a "
+                f"shape, such as argument({v.position}, shape=2)"
+            )
+        points.append(jax.ShapeDtypeStruct(v.shape, dtype))
     shape = jax.eval_shape(evaluate, *points).shape
     if not shape:
         raise ValueError(
             "linear needs an array of features, got a single number; "
-            "for one input number, use coordinates(1)"
+            "for one input number, use argument(0, shape=1)"
         )
     in_features = shape[-1]
     bound = in_features**-0.5

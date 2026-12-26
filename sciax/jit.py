@@ -9,12 +9,12 @@ from .expr import Array
 
 
 class _Passed(NamedTuple):
-    """The value of an `Array` on its way into or out of compiled code."""
+    """The value of an `Array` on its way into compiled code."""
 
     value: Any
 
 
-class _Argument(ArrayValue):
+class _ReadOnlyArray(ArrayValue):
     """An array passed to a compiled function, where it can only be read."""
 
     @property
@@ -50,10 +50,9 @@ def jit(fn: Callable[..., Any]) -> Callable[..., Any]:
         expressions such as a loss, it returns their values.
 
     Example:
-        @jit
-        def step(X, Y):
-            for p, g in zip(params, grad(X, Y)):
-                p -= 0.1 * g
+        grad = jit(derivative(loss, wrt=params))
+        for p, g in zip(params, grad(inputs, targets)):
+            p -= 0.1 * g
     """
     # Every array that fn was found to use, extended while tracing.
     arrays: list[ArrayValue] = []
@@ -66,7 +65,7 @@ def jit(fn: Callable[..., Any]) -> Callable[..., Any]:
         traces.append(originals)
         try:
             args, kwargs = jax.tree.map(
-                lambda a: _Argument(a.value) if isinstance(a, _Passed) else a,
+                lambda a: _ReadOnlyArray(a.value) if isinstance(a, _Passed) else a,
                 (args, kwargs),
                 is_leaf=lambda a: isinstance(a, _Passed),
             )

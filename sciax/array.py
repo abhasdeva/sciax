@@ -116,17 +116,14 @@ def array(
         ValueError: If value is not a single number and its shape is not shape.
 
     Example:
-        x = coordinates()
+        x = argument(0, shape=())
         k = array()
         model = exp(-k*x)
-        loss = lambda X, Y: mean((model(X) - Y) ** 2)
-        params = [k]
-        grad = derivative(loss, wrt=params)
 
-        @jit
-        def step(X, Y):
-            for p, g in zip(params, grad(X, Y)):
-                p -= 0.1 * g
+        X, Y = argument(0), argument(1)
+        loss = mean((model(X) - Y)**2)
+        grad = jit(derivative(loss, wrt=k))
+        k -= 0.1 * grad(inputs, targets)
     """
     data = jnp.asarray(value, dtype=dtype)
     if jnp.iscomplexobj(data):

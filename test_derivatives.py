@@ -1,13 +1,13 @@
-"""Test derivatives of all mathematical functions."""
+"""Print derivatives of mathematical functions next to their expected values."""
 import jax.numpy as jnp
 
 from sciax import (
     Expr,
     acos,
+    argument,
     asin,
     atan,
     atan2,
-    coordinates,
     cosh,
     derivative,
     exp,
@@ -25,7 +25,7 @@ from sciax import (
 
 print("Testing derivatives:\n")
 
-x = coordinates()
+x = argument(0, shape=())
 test_val = 0.5
 
 # Inverse trigonometric
@@ -71,7 +71,7 @@ print(f"  d/dx expm1(x) at {test_val}: {df(test_val):.4f} (expected: {jnp.exp(te
 
 # Binary functions (using tensor)
 print("\nBinary functions (tensor-based):")
-t = coordinates(2)
+t = argument(0, shape=2)
 test_vals = jnp.array([0.5, 1.5])
 
 f = atan2(t[0], t[1])
@@ -105,7 +105,6 @@ print(f"  f'''({test_val}) = {d3f(test_val):.1f} (expected: 24*2 = 48)")
 
 # Multi-variable gradient
 print("\nMulti-variable gradient:")
-t = coordinates(2)
 f = t[0]**2 + t[1]**2
 df = derivative(f, t)
 
@@ -123,7 +122,6 @@ print("    (expected: [[2, 0], [0, 2]])")
 
 # Chain rule verification
 print("\nChain rule:")
-x = coordinates()
 g = Expr(lambda v: jnp.stack([v, v**2]), (x,))
 h = sin(g[0]) + exp(g[1])
 
@@ -142,15 +140,11 @@ print(f"    expected: cos(2) + 4*exp(4) = {expected:.2f}")
 # Forward vs reverse mode
 print("\nForward vs reverse mode:")
 f = x**3
-df_auto = derivative(f, x)
 df_fwd = derivative(f, x, mode="fwd")
 df_rev = derivative(f, x, mode="rev")
 
 test_val = 2.0
 print(f"  f(x) = x³, x={test_val}")
-print(f"  auto: {df_auto(test_val):.1f}")
 print(f"  fwd:  {df_fwd(test_val):.1f}")
 print(f"  rev:  {df_rev(test_val):.1f}")
-print("  (all should be 3*2² = 12)")
-
-print("\n✅ All tests passed!")
+print("  (both should be 3*2² = 12)")

@@ -1,9 +1,9 @@
 """Test derivatives of all mathematical functions."""
 import jax.numpy as jnp
 
-from sciax import coordinates, derivative, sin
+from sciax import argument, derivative, sin
 
-x = coordinates()
+x = argument(0, shape=())
 df = derivative(sin(x), x)
 test_val = 0.5
 print(f"d/dx sin(x) at {test_val}: {df(test_val):.4f} (expected: {jnp.cos(test_val):.4f})")

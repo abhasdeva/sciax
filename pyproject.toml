@@ -20,6 +20,5 @@ packages = ["sciax"]
 "sciax/expr.py" = ["PYI019"]
 
 [tool.pyright]
-include = ["sciax", "example.py", "example_nn.py", "test.py", "test_derivatives.py"]
 venvPath = "."
 venv = ".venv"

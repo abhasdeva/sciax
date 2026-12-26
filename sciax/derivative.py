@@ -1,142 +1,123 @@
-import functools
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from typing import Any, Literal, overload
 
 import jax
 import jax.numpy as jnp
 
+from .argument import Argument, Component
 from .array import ArrayValue
-from .coordinates import Component, Coordinates
-from .expr import Array, Expr, ExprT, Function, walk
+from .expr import Expr, ExprT, Function, walk
 
 
 @overload
 def derivative(
-    f: Expr, wrt: Function, mode: Literal["fwd", "rev"] = "rev"
+    f: Expr, wrt: Function | Sequence[Function], mode: Literal["fwd", "rev"] = "rev"
 ) -> Function: ...
 @overload
-def derivative(f: ExprT, wrt: Expr, mode: Literal["fwd", "rev"] = "rev") -> ExprT: ...
-@overload
 def derivative(
-    f: Expr, wrt: Sequence[Function], mode: Literal["fwd", "rev"] = "rev"
-) -> list[Function]: ...
-@overload
+    f: ExprT, wrt: Expr | Sequence[Expr], mode: Literal["fwd", "rev"] = "rev"
+) -> ExprT: ...
 def derivative(
-    f: ExprT, wrt: Sequence[Expr], mode: Literal["fwd", "rev"] = "rev"
-) -> list[ExprT]: ...
-@overload
-def derivative(
-    f: Callable[..., Any],
-    wrt: ArrayValue | Sequence[ArrayValue],
-    mode: Literal["fwd", "rev"] = "rev",
-) -> Callable[..., Any]: ...
-def derivative(
-    f: Expr | Callable[..., Any],
+    f: Expr,
     wrt: Expr | Sequence[Expr],
     mode: Literal["fwd", "rev"] = "rev",
 ) -> Any:
-    """Differentiate an expression, or a Python function such as a loss.
+    """Differentiate an expression.
 
     Everything other than wrt is held fixed.
 
     Args:
-        f: Expression to differentiate, or a Python function that returns an
-            array, such as `lambda X, Y: mean((model(X) - Y)**2)`. The function
-            doesn't need wrt as an argument.
-        wrt: What to differentiate with respect to, or a sequence of these.
-            For an expression, coordinates give the gradient, one of their
-            components gives that partial derivative, and any other subexpression
-            is treated as an independent variable. For a Python function, only
-            arrays created with `array` or by a layer, such as `layer.w`, are
-            allowed, and they must hold floating-point values.
+        f: Expression to differentiate, such as a function or a loss.
+        wrt: What to differentiate with respect to, or a sequence of these. An
+            argument of the function gives the gradient, and one of its components
+            gives that partial derivative. An array gives the derivative with
+            respect to its value, which must be floating-point. Any other
+            subexpression is treated as an independent variable.
         mode: Forward- or reverse-mode differentiation. Both give the same
             result, but reverse is usually faster if f has fewer outputs than wrt
             has numbers.
 
     Returns:
-        For an expression, the derivative as an expression, which depends on the
-        same arrays. For a Python function, a Python function with the same
-        arguments that returns the value of the derivative. If wrt is a sequence,
-        there is a list of derivatives in the same order. The shape of each is the
-        shape of f followed by the shape of wrt.
+        The derivative, which is a function with the same arguments as f, or an
+        array if f and wrt contain no arguments. It uses the current values of the
+        arrays in f. Its value has the shape of f followed by the shape of wrt. If
+        wrt is a sequence, its value is a list of these in the same order, computed
+        together.
 
     Raises:
-        TypeError: If f is a Python function and wrt contains anything other than
-            floating-point arrays.
-        ValueError: If f is an expression that doesn't contain an array or
-            subexpression in wrt, or if f is a Python function and wrt contains
-            the same array more than once.
+        TypeError: If f is not an expression, or wrt contains an array of integers.
+        ValueError: If f doesn't contain an array or subexpression in wrt, or wrt
+            contains a different argument with the same position as one in f.
 
     Example:
-        x = coordinates()
+        x = argument(0, shape=())
         k = array(1.0)
         u = exp(-k*x)
-        derivative(u, x)(2.0)
+        derivative(u, wrt=x)(2.0)
 
-        loss = lambda X, Y: mean((u(X) - Y) ** 2)
-        k.value -= 0.1 * derivative(loss, k)(X, Y)
+        X, Y = argument(0), argument(1)
+        loss = mean((u(X) - Y)**2)
+        k -= 0.1 * derivative(loss, wrt=k)(inputs, targets)
     """
     if not isinstance(f, Expr):
-        return _function_derivative(f, wrt, mode)
-    if isinstance(wrt, Expr):
-        return _expression_derivative(f, wrt, mode)
-    return [_expression_derivative(f, w, mode) for w in wrt]
+        raise TypeError(
+            f"derivative needs an expression, got {type(f).__name__}; "
+            "use argument(0), argument(1), ... for the inputs of a function"
+        )
+    selected = [wrt] if isinstance(wrt, Expr) else list(wrt)
+    sources = [w.argument if isinstance(w, Component) else w for w in selected]
+    targets = list(dict.fromkeys(sources))
+    nodes = walk(f)
+    for target in targets:
+        if not isinstance(target, Argument) and target not in nodes:
+            raise ValueError("wrt doesn't appear in the expression")
+        if isinstance(target, ArrayValue) and not jnp.issubdtype(
+            target.value.dtype, jnp.floating
+        ):
+            raise TypeError(f"can't differentiate with respect to {target.value.dtype}")
 
+    leaves = dict.fromkeys(
+        n for n in (*targets, *nodes) if isinstance(n, (Argument, ArrayValue))
+    )
+    # Leaves don't depend on each other, so they share one computation. Other
+    # subexpressions may contain another target and need one each.
+    others = [t for t in targets if t not in leaves]
+    groups = [[t for t in targets if t in leaves], *([t] for t in others)]
+    args = (*leaves, *others)
+    jacobian = jax.jacfwd if mode == "fwd" else jax.jacrev
 
-def _expression_derivative(expr: Expr, wrt: Expr, mode: Literal["fwd", "rev"]) -> Expr:
-    """Return the derivative of an expression as an expression."""
-    target = wrt.coordinates if isinstance(wrt, Component) else wrt
-    nodes = walk(expr)
-    if not isinstance(target, Coordinates) and target not in nodes:
-        raise ValueError("wrt doesn't appear in the expression")
-    leaves = [n for n in nodes if isinstance(n, (Coordinates, ArrayValue))]
-    args = (target, *(n for n in leaves if n is not target))
+    def evaluate_derivative(*values: Any) -> Any:
+        known = dict(zip(args, values, strict=True))
+        fixed = {n: known[n] for n in leaves}
 
-    def evaluate(*values: Any) -> Any:
-        return expr._evaluate(dict(zip(args, values, strict=True)))
+        def differentiate(group: list[Expr]) -> list[Any]:
+            def evaluate(new: list[Any]) -> Any:
+                value = f._evaluate({**fixed, **dict(zip(group, new))})
+                return value, value
 
-    jacobian = (jax.jacfwd if mode == "fwd" else jax.jacrev)(evaluate)
-    if isinstance(wrt, Component):
-        return Expr(lambda *values: jacobian(*values)[..., wrt.index], args)
-    return Expr(jacobian, args)
-
-
-def _function_derivative(
-    fn: Callable[..., Any], wrt: Expr | Sequence[Expr], mode: Literal["fwd", "rev"]
-) -> Callable[..., Any]:
-    """Return a function that computes the derivative of fn at its arguments."""
-    arrays: list[ArrayValue] = []
-    for a in [wrt] if isinstance(wrt, Expr) else wrt:
-        if not isinstance(a, ArrayValue):
-            raise TypeError(
-                "a Python function can only be differentiated with respect to "
-                f"arrays that have their own value, got {type(a).__name__}"
+            # Whole numbers can't be differentiated.
+            point = jax.tree.map(
+                lambda v: jnp.asarray(v, jnp.result_type(v, float)),
+                [known[t] for t in group],
             )
-        if not jnp.issubdtype(a.value.dtype, jnp.floating):
-            raise TypeError(f"can't differentiate with respect to {a.value.dtype}")
-        arrays.append(a)
-    if len(set(arrays)) < len(arrays):
-        raise ValueError("wrt contains the same array more than once")
+            result, value = jacobian(evaluate, has_aux=True)(point)
+            # The value of f can be a list too, if it is a derivative itself.
+            return jax.tree.transpose(
+                jax.tree.structure(value), jax.tree.structure([0] * len(group)), result
+            )
 
-    @functools.wraps(fn)
-    def evaluate_derivative(*args: Any, **kwargs: Any) -> Any:
-        values = [a.value for a in arrays]
+        derivatives: dict[Expr, Any] = {}
+        for group in filter(None, groups):
+            derivatives.update(zip(group, differentiate(group)))
+        results = [
+            jax.tree.map(lambda d, i=w.index: d[..., i], derivatives[source])
+            if isinstance(w, Component)
+            else derivatives[source]
+            for w, source in zip(selected, sources)
+        ]
+        return results[0] if isinstance(wrt, Expr) else results
 
-        def evaluate(new_values: list[Any]) -> Any:
-            for a, v in zip(arrays, new_values):
-                a._value = v
-            result = fn(*args, **kwargs)
-            return result.value if isinstance(result, Array) else result
-
-        try:
-            jacobian = (jax.jacfwd if mode == "fwd" else jax.jacrev)(evaluate)
-            derivatives = jacobian(values)
-        finally:
-            for a, v in zip(arrays, values):
-                a._value = v
-        return derivatives[0] if isinstance(wrt, Expr) else derivatives
-
-    return evaluate_derivative
+    return Expr(evaluate_derivative, args)
 
 
 __all__ = ["derivative"]

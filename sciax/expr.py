@@ -8,7 +8,7 @@ import jax.numpy as jnp
 import numpy as np
 
 if TYPE_CHECKING:
-    from .coordinates import Coordinates
+    from .argument import Argument
 
 # The kind of an expression, for operations whose result is of the same kind.
 ExprT = TypeVar("ExprT", "Function", "Array", "Expr")
@@ -18,11 +18,11 @@ _SubclassT = TypeVar("_SubclassT", bound="Function | Array")
 class Expr:
     """An operation applied to other expressions and constant values.
 
-    Create inputs with `coordinates` and arrays with `array`, and combine them with
-    operators and the functions in `sciax`. Anything that contains coordinates is
-    a `Function`, and anything else is an `Array`. Construct an `Expr` directly
-    only to use an operation that sciax doesn't provide. The result is a
-    `Function` or an `Array` by the same rule.
+    Create the arguments of a function with `argument` and arrays with `array`,
+    and combine them with operators and the functions in `sciax`. Anything that
+    contains arguments is a `Function`, and anything else is an `Array`. Construct
+    an `Expr` directly only to use an operation that sciax doesn't provide. The
+    result is a `Function` or an `Array` by the same rule.
 
     The structure of an expression never changes, but its arrays can be given new
     values. It always uses their current ones.
@@ -33,7 +33,7 @@ class Expr:
             and JAX arrays are stored as an `Array` whose value can't be set.
 
     Example:
-        x = coordinates()
+        x = argument(0, shape=())
         g = Expr(lambda v: jnp.stack([v, v**2]), (x,))
     """
 
@@ -56,9 +56,14 @@ class Expr:
         return object.__new__(Function if is_function else Array)
 
     def __init__(self, op: Callable[..., Any], args: tuple[Any, ...] = ()) -> None:
-        """Create an expression that applies op to args."""
+        """Create an expression that applies op to args.
+
+        Raises:
+            TypeError: If op is not callable.
+            ValueError: If args contain different arguments with the same position.
+        """
         if not callable(op):
-            raise TypeError("op must be callable; use coordinates() for an input")
+            raise TypeError("op must be callable; use argument(0) for an input")
         self.op = op
         # NumPy and JAX arrays can't be hashed, so they need a node of their own.
         self.args = tuple(
@@ -67,10 +72,17 @@ class Expr:
         )
         # Stored because computing it on demand revisits shared nodes repeatedly.
         self._hash = hash((id(op), self.args))
-        # Distinct coordinates this depends on, in order of appearance.
-        self._variables: tuple[Coordinates, ...] = tuple(
+        # Distinct arguments this depends on, in order of appearance.
+        self._variables: tuple[Argument, ...] = tuple(
             dict.fromkeys(v for a in args if isinstance(a, Expr) for v in a._variables)
         )
+        positions = [v.position for v in self._variables]
+        if len(set(positions)) < len(positions):
+            raise ValueError(
+                "an expression can't contain different arguments with the same "
+                f"position, got positions {positions}; create each argument once, and "
+                "combine separate functions with f(x) + g(x)"
+            )
 
     def __eq__(self, other: object) -> bool:
         if self is other:
@@ -169,57 +181,75 @@ class Expr:
 
 
 class Function(Expr):
-    """An expression that contains coordinates, which can be called."""
+    """An expression that contains arguments, which can be called."""
 
     def __call__(self, *args: Any) -> Any:
-        """Evaluate the function, or substitute other expressions into it.
+        """Compute the value of the function, or substitute functions into it.
 
         Args:
-            *args: One point, or its n separate numbers for `coordinates(n)`. Extra
-                leading axes are a batch: an array of shape (100, n), or n arrays
-                of shape (100,), are 100 points. The arguments can also be
-                expressions. A `Function` is substituted for the coordinates and
-                stands for one point.
+            *args: One value for each position up to the last one the function
+                contains. For an argument with a shape, extra leading axes are a
+                batch of points, and the batches of all arguments are broadcast
+                against each other. If any value is a `Function`, the values are
+                substituted for the arguments instead.
 
         Returns:
-            The value of the function, with any batch axes first. If any argument
-            is an expression, the result is an expression too.
+            The value of the function as numbers, with any batch axes first. If any
+            value is a `Function`, a new function that contains it.
 
         Raises:
-            TypeError: If the arguments don't match the shape of the coordinates.
-            ValueError: If the function depends on more than one set of
-                coordinates, because the arguments would be ambiguous.
+            TypeError: If the number of values is wrong, or a value doesn't match
+                the shape of its argument.
+            ValueError: If the batches of different arguments don't fit together.
         """
-        variable, *others = self._variables
-        if others:
-            raise ValueError(
-                "can't call a function that depends on more than one set of "
-                "coordinates; create all inputs with one coordinates(n)"
+        count = max(v.position for v in self._variables) + 1
+        if len(args) != count:
+            raise TypeError(f"expected {count} values, got {len(args)}")
+        inputs = {v: args[v.position] for v in self._variables}
+        shapes = {v: v.shape for v in inputs if v.shape is not None}
+        is_function = any(isinstance(a, Function) for a in inputs.values())
+        # A whole array passed for a point can be a batch, whose size isn't known yet.
+        has_batch = any(
+            isinstance(inputs[v], Function)
+            and any(u.shape is None for u in inputs[v]._variables)
+            for v in shapes
+        )
+        if is_function and not has_batch:
+            return self._replace(
+                {
+                    v: a if v not in shapes or isinstance(a, Expr) else Expr(v.op, (a,))
+                    for v, a in inputs.items()
+                }
             )
-        if any(isinstance(arg, Function) for arg in args):
-            return self._replace({variable: variable.substitute(*args)})
 
         # The result depends on these too, so they must be part of its graph.
-        leaves = [n for n in walk(self) if not n.args and n is not variable]
+        leaves = [n for n in walk(self) if not n.args and n not in inputs]
 
         def evaluate(*values: Any) -> Any:
-            points = variable.points(*values[: len(args)])
-            known = dict(zip(leaves, values[len(args) :]))
+            known: dict[Expr, Any] = dict(zip((*inputs, *leaves), values))
+            known.update({v: v.points(known[v]) for v in inputs})
+            batch = jnp.broadcast_shapes(
+                *(known[v].shape[: known[v].ndim - len(s)] for v, s in shapes.items())
+            )
 
-            def at_point(point: jax.Array) -> Any:
-                return self._evaluate({**known, variable: point})
+            def at_point(*values: jax.Array) -> Any:
+                return self._evaluate({**known, **dict(zip(shapes, values))})
 
-            for _ in range(points.ndim - len(variable.shape)):
+            for _ in batch:
                 at_point = jax.vmap(at_point)
-            return at_point(points)
+            return at_point(
+                *(jnp.broadcast_to(known[v], batch + s) for v, s in shapes.items())
+            )
 
-        if any(isinstance(arg, Expr) for arg in args):
-            return Expr(evaluate, (*args, *leaves))
-        return evaluate(*args)
+        if is_function:
+            return Expr(evaluate, (*inputs.values(), *leaves))
+        return evaluate(
+            *(a.value if isinstance(a, Array) else a for a in inputs.values())
+        )
 
 
 class Array(Expr):
-    """An expression without coordinates, which has a value but can't be called.
+    """An expression without arguments, which has a value but can't be called.
 
     It can be a single number or have any shape. Create one with `array`.
     """
@@ -260,9 +290,7 @@ def walk(expr: Expr) -> list[Expr]:
             order.append(node)
             continue
         stack.append((node, True))
-        for a in reversed(node.args):
-            if isinstance(a, Expr) and id(a) not in visited:
-                stack.append((a, False))
+        stack.extend((a, False) for a in reversed(node.args) if isinstance(a, Expr))
     return order
 
 
