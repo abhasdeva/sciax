@@ -1,7 +1,7 @@
 """Test derivatives of all mathematical functions."""
 import jax.numpy as jnp
 from sciax import (
-    Expr, derivative,
+    Expr, coordinates, derivative,
     sin, cos, tan, asin, acos, atan,
     sinh, cosh, tanh, asinh, acosh, atanh,
     exp, exp2, expm1, log, log2, log10, log1p, sqrt,
@@ -10,7 +10,7 @@ from sciax import (
 
 print("Testing derivatives:\n")
 
-x = Expr(None)
+x = coordinates()
 test_val = 0.5
 
 # Inverse trigonometric
@@ -56,7 +56,7 @@ print(f"  d/dx expm1(x) at {test_val}: {df(test_val):.4f} (expected: {jnp.exp(te
 
 # Binary functions (using tensor)
 print("\nBinary functions (tensor-based):")
-t = Expr(None)
+t = coordinates(2)
 test_vals = jnp.array([0.5, 1.5])
 
 f = atan2(t[0], t[1])
@@ -90,7 +90,7 @@ print(f"  f'''({test_val}) = {d3f(test_val):.1f} (expected: 24*2 = 48)")
 
 # Multi-variable gradient
 print("\nMulti-variable gradient:")
-t = Expr(None)
+t = coordinates(2)
 f = t[0]**2 + t[1]**2
 df = derivative(f, t)
 
@@ -108,7 +108,7 @@ print(f"    (expected: [[2, 0], [0, 2]])")
 
 # Chain rule verification
 print("\nChain rule:")
-x = Expr(None)
+x = coordinates()
 g = Expr(lambda v: jnp.stack([v, v**2]), (x,))
 h = sin(g[0]) + exp(g[1])
 

@@ -1,28 +1,18 @@
+from collections.abc import Callable
+from typing import Any
+
+import jax.nn
 import jax.numpy as jnp
 
 from .expr import Expr
 
 
-def _wrap_unary(op):
+def _wrap_unary(op: Callable[..., Any]) -> Callable[[Any], Expr]:
     return lambda expr: Expr(op, (expr,))
 
 
-def _wrap_binary(op):
+def _wrap_binary(op: Callable[..., Any]) -> Callable[[Any, Any], Expr]:
     return lambda expr1, expr2: Expr(op, (expr1, expr2))
-
-
-def constant(value):
-    """Create an expression node that always returns a constant value.
-    
-    Useful for replacing variables with fixed values in expressions.
-    
-    Example:
-        x, y = Expr(None), Expr(None)
-        f = x**2 + y**2
-        f_at_y3 = replace(f, {y: constant(3.0)})
-        result = f_at_y3(2.0)  # Evaluates 2**2 + 3**2 = 13
-    """
-    return Expr(lambda: value, ())
 
 
 # Trigonometric functions
@@ -73,9 +63,12 @@ minimum = _wrap_binary(jnp.minimum)
 power = _wrap_binary(jnp.power)
 
 
+# Activation functions
+relu = _wrap_unary(jax.nn.relu)
+sigmoid = _wrap_unary(jax.nn.sigmoid)
+log_softmax = _wrap_unary(jax.nn.log_softmax)
+
 __all__ = [
-    # Utilities
-    "constant",
     # Trigonometric
     "sin", "cos", "tan",
     # Inverse trigonometric
@@ -95,4 +88,6 @@ __all__ = [
     "sum", "mean",
     # Binary functions
     "atan2", "maximum", "minimum", "power",
+    # Activation functions
+    "relu", "sigmoid", "log_softmax",
 ]
