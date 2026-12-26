@@ -20,7 +20,7 @@ the network until it satisfies the equation.
 
 The rod goes from $x = 0$ to $x = 1$, and starts with the temperature $\sin(\pi x)$.
 
-## Write the equation
+## Build the solution
 
 The input is a point $(x, t)$. Unpack it to get its two numbers:
 
@@ -36,33 +36,8 @@ p = argument(shape=2)
 x, t = p
 ```
 
-Move everything in the equation to one side. What is left over is called the
-residual, and it is 0 wherever `u` satisfies the equation:
-
-```{code-cell}
-k = 0.1
-
-
-def residual_of(u):
-    return D(u, t) - k * D(D(u, x), x)
-```
-
-This problem is simple enough to have an exact solution,
-$e^{-k \pi^2 t} \sin(\pi x)$. It lets you check the equation, because the residual
-should be 0 at any point, apart from rounding errors:
-
-```{code-cell}
-exact = exp(-k * pi**2 * t) * sin(pi * x)
-
-print(residual_of(exact)([[0.3, 0.2], [0.5, 0.5], [0.8, 0.9]]))
-```
-
-From here on, the exact solution is only used to check the result.
-
-## Build the solution
-
-The solution also has to start at $\sin(\pi x)$ and be 0 at both ends. You can build
-that into the formula:
+The solution has to start at $\sin(\pi x)$ and be 0 at both ends. You can build that
+into the formula:
 
 $$
 u(x, t) = \sin(\pi x) + t\,x\,(1 - x)\,n(x, t)
@@ -78,10 +53,20 @@ network = nn.linear(hidden, shape=())
 nn.init(network, seed=0)
 
 u = sin(pi * x) + t * x * (1 - x) * network
-residual = residual_of(u)
 ```
 
-`u` and `residual` are functions of one point, as before:
+## Write the equation
+
+Move everything in the equation to one side. What is left over is called the
+residual, and it is 0 wherever `u` satisfies the equation:
+
+```{code-cell}
+k = 0.1
+residual = D(u, t) - k * D(D(u, x), x)
+```
+
+`u` and `residual` are both functions of one point. This is the temperature in the
+middle of the rod at the start, and the residual there at $t = 0.5$:
 
 ```{code-cell}
 print(u([0.5, 0.0]), residual([0.5, 0.5]))
@@ -118,9 +103,11 @@ respect to $x$, and one with respect to the weights. You only have to write them
 
 ## The result
 
-Compare the network with the exact solution, drawn as dashed lines:
+This problem is simple enough to have an exact solution,
+$e^{-k \pi^2 t} \sin(\pi x)$. Compare the network with it, drawn as dashed lines:
 
 ```{code-cell}
+exact = exp(-k * pi**2 * t) * sin(pi * x)
 positions = [i / 50 for i in range(51)]
 
 for time in (0.0, 0.25, 0.5, 1.0):
