@@ -1,8 +1,9 @@
 from collections.abc import Callable, Sequence
-from typing import Any
+from typing import Any, Self
 
 import jax
 import jax.numpy as jnp
+from jax.core import Tracer
 from jax.typing import ArrayLike, DTypeLike
 
 from .expr import Array, Expr
@@ -61,7 +62,7 @@ class ArrayValue(Array):
             raise ValueError(f"value has shape {new.shape}, expected {old.shape}")
         if not jnp.can_cast(new.dtype, old.dtype, casting="same_kind"):
             raise TypeError(f"can't store {new.dtype} in an array of type {old.dtype}")
-        if isinstance(new, jax.core.Tracer) and not traces:
+        if isinstance(new, Tracer) and not traces:
             raise RuntimeError(
                 "can't set an array inside a JAX transformation; "
                 "use sciax.jit instead of jax.jit"
@@ -69,19 +70,19 @@ class ArrayValue(Array):
         self._value = new.astype(old.dtype)
 
     # Like NumPy arrays, these change the array itself instead of making a new one.
-    def __iadd__(self, other: ArrayLike) -> "ArrayValue":
+    def __iadd__(self, other: ArrayLike) -> Self:
         self.value = self.value + other
         return self
 
-    def __isub__(self, other: ArrayLike) -> "ArrayValue":
+    def __isub__(self, other: ArrayLike) -> Self:
         self.value = self.value - other
         return self
 
-    def __imul__(self, other: ArrayLike) -> "ArrayValue":
+    def __imul__(self, other: ArrayLike) -> Self:
         self.value = self.value * other
         return self
 
-    def __itruediv__(self, other: ArrayLike) -> "ArrayValue":
+    def __itruediv__(self, other: ArrayLike) -> Self:
         self.value = self.value / other
         return self
 

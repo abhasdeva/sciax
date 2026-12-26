@@ -2,10 +2,8 @@
 import jax.numpy as jnp
 from sciax import (
     Expr, coordinates, derivative,
-    sin, cos, tan, asin, acos, atan,
-    sinh, cosh, tanh, asinh, acosh, atanh,
-    exp, exp2, expm1, log, log2, log10, log1p, sqrt,
-    abs, sign, atan2, maximum, minimum, power,
+    sin, asin, acos, atan,
+    sinh, cosh, tanh, exp, exp2, expm1, log2, log10, log1p, atan2, maximum, power,
 )
 
 print("Testing derivatives:\n")
@@ -83,7 +81,7 @@ d2f = derivative(df, x)
 d3f = derivative(d2f, x)
 
 test_val = 2.0
-print(f"  f(x) = x⁴")
+print("  f(x) = x⁴")
 print(f"  f'({test_val}) = {df(test_val):.1f} (expected: 4*2³ = 32)")
 print(f"  f''({test_val}) = {d2f(test_val):.1f} (expected: 12*2² = 48)")
 print(f"  f'''({test_val}) = {d3f(test_val):.1f} (expected: 24*2 = 48)")
@@ -96,7 +94,7 @@ df = derivative(f, t)
 
 test_vals = jnp.array([3.0, 4.0])
 grad = df(test_vals)
-print(f"  f(t) = t[0]² + t[1]²")
+print("  f(t) = t[0]² + t[1]²")
 print(f"  ∇f({list(test_vals)}) = {grad} (expected: [6, 8])")
 
 # Hessian
@@ -104,7 +102,7 @@ d2f = derivative(df, t)
 hess = d2f(test_vals)
 print(f"  Hf({list(test_vals)}) =")
 print(f"    {hess}")
-print(f"    (expected: [[2, 0], [0, 2]])")
+print("    (expected: [[2, 0], [0, 2]])")
 
 # Chain rule verification
 print("\nChain rule:")
@@ -114,7 +112,7 @@ h = sin(g[0]) + exp(g[1])
 
 val = 2.0
 dh_dg = derivative(h, g)
-print(f"  h(g(x)) = sin(x) + exp(x²)")
+print("  h(g(x)) = sin(x) + exp(x²)")
 print(f"  dh/dg at x={val}: {dh_dg(val)}")
 print(f"    expected: [cos(2), exp(4)] = [{jnp.cos(2.0):.4f}, {jnp.exp(4.0):.1f}]")
 
@@ -136,6 +134,6 @@ print(f"  f(x) = x³, x={test_val}")
 print(f"  auto: {df_auto(test_val):.1f}")
 print(f"  fwd:  {df_fwd(test_val):.1f}")
 print(f"  rev:  {df_rev(test_val):.1f}")
-print(f"  (all should be 3*2² = 12)")
+print("  (all should be 3*2² = 12)")
 
 print("\n✅ All tests passed!")

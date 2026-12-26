@@ -19,6 +19,10 @@ packages = ["sciax"]
 # Sorting would break up the grouped imports and `__all__` lists.
 ignore = ["I001", "RUF022"]
 
+[tool.ruff.lint.per-file-ignores]
+# `Self` would be wrong for operators: `-layer` is a Function, not a Linear.
+"sciax/expr.py" = ["PYI019"]
+
 [tool.pyright]
 include = ["sciax", "example.py", "example_nn.py", "test.py", "test_derivatives.py"]
 venvPath = "."

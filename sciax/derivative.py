@@ -6,16 +6,24 @@ import jax
 import jax.numpy as jnp
 
 from .coordinates import Component, Coordinates
-from .expr import Array, Expr, walk
+from .expr import Array, Expr, ExprT, Function, walk
 from .array import ArrayValue
 
 
 @overload
-def derivative(f: Expr, wrt: Expr, mode: Literal["fwd", "rev"] = "rev") -> Expr: ...
+def derivative(
+    f: Expr, wrt: Function, mode: Literal["fwd", "rev"] = "rev"
+) -> Function: ...
+@overload
+def derivative(f: ExprT, wrt: Expr, mode: Literal["fwd", "rev"] = "rev") -> ExprT: ...
 @overload
 def derivative(
-    f: Expr, wrt: Sequence[Expr], mode: Literal["fwd", "rev"] = "rev"
-) -> list[Expr]: ...
+    f: Expr, wrt: Sequence[Function], mode: Literal["fwd", "rev"] = "rev"
+) -> list[Function]: ...
+@overload
+def derivative(
+    f: ExprT, wrt: Sequence[Expr], mode: Literal["fwd", "rev"] = "rev"
+) -> list[ExprT]: ...
 @overload
 def derivative(
     f: Callable[..., Any],
@@ -97,8 +105,8 @@ def _function_derivative(
     fn: Callable[..., Any], wrt: Expr | Sequence[Expr], mode: Literal["fwd", "rev"]
 ) -> Callable[..., Any]:
     """Return a function that computes the derivative of fn at its arguments."""
-    arrays = [wrt] if isinstance(wrt, Expr) else list(wrt)
-    for a in arrays:
+    arrays: list[ArrayValue] = []
+    for a in [wrt] if isinstance(wrt, Expr) else wrt:
         if not isinstance(a, ArrayValue):
             raise TypeError(
                 "a Python function can only be differentiated with respect to "
@@ -106,6 +114,7 @@ def _function_derivative(
             )
         if not jnp.issubdtype(a.value.dtype, jnp.floating):
             raise TypeError(f"can't differentiate with respect to {a.value.dtype}")
+        arrays.append(a)
     if len(set(arrays)) < len(arrays):
         raise ValueError("wrt contains the same array more than once")
 

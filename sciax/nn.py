@@ -2,7 +2,7 @@ import jax
 import jax.numpy as jnp
 
 from .array import ArrayValue
-from .expr import Expr, Function, walk
+from .expr import Expr, ExprT, Function, walk
 
 
 class Linear(Function):
@@ -90,17 +90,17 @@ def init(expr: Expr, seed: int) -> None:
             a.value = a.initializer(k, a.value.shape)
 
 
-def relu(expr: Expr) -> Expr:
+def relu(expr: ExprT) -> ExprT:
     """Apply the rectified linear unit, `maximum(expr, 0)`, elementwise."""
     return Expr(jax.nn.relu, (expr,))
 
 
-def sigmoid(expr: Expr) -> Expr:
+def sigmoid(expr: ExprT) -> ExprT:
     """Apply the logistic function, `1 / (1 + exp(-expr))`, elementwise."""
     return Expr(jax.nn.sigmoid, (expr,))
 
 
-def log_softmax(expr: Expr) -> Expr:
+def log_softmax(expr: ExprT) -> ExprT:
     """Return the logarithm of the softmax of expr over its last axis."""
     return Expr(jax.nn.log_softmax, (expr,))
 

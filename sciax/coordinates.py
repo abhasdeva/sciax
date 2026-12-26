@@ -32,7 +32,7 @@ class Coordinates(Function):
             raise TypeError(f"can't unpack a point of shape {self.shape}")
         return iter(self._components)
 
-    def __getitem__(self, idx: Any) -> Expr:
+    def __getitem__(self, idx: Any) -> "Component":
         if len(self.shape) != 1:
             raise TypeError(f"can't index a point of shape {self.shape}")
         if isinstance(idx, int):

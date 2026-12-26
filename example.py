@@ -1,7 +1,7 @@
 import jax.numpy as jnp
 from sciax import (
     Expr, array, coordinates, derivative, jit, mean,
-    sin, cos, exp, tanh, sinh, log2, log1p,
+    sin, exp, tanh, sinh, log2, log1p,
     asin, acos, abs, floor, ceil,
     atan2, maximum, minimum, power,
 )
@@ -43,7 +43,7 @@ print(f"Hg({list(val)}):\n", d2g(val))
 # f(t) = t[0]² + t[1]²
 h = t[0]**2 + t[1]**2
 val = jnp.array([3.0, 4.0])
-print(f"\nh(t) = t[0]² + t[1]²")
+print("\nh(t) = t[0]² + t[1]²")
 print(f"h({list(val)}):", h(val))
 
 # Gradient: [2*t[0], 2*t[1]]
@@ -96,7 +96,7 @@ g = Expr(lambda v: jnp.stack([v, v**2]), (x,))
 h = sin(g[0]) + exp(g[1])
 
 val = 2.0
-print(f"\nh(g(x)) = sin(x) + exp(x²)")
+print("\nh(g(x)) = sin(x) + exp(x²)")
 print(f"h({val}):", h(val))
 
 dh_dg = derivative(h, g)
@@ -122,7 +122,7 @@ print(f"floor(2.7)+ceil(2.7) = {(floor(x) + ceil(x))(2.7):.0f}")
 
 # Complex: f(x) = sinh(|x|) + log2(1 + x²)
 f = sinh(abs(x)) + log2(1 + x**2)
-print(f"\nsinh(|x|) + log2(1+x²)")
+print("\nsinh(|x|) + log2(1+x²)")
 print(f"f(3.0) = {f(3.0):.4f}")
 print(f"f'(3.0) = {derivative(f, x)(3.0):.4f}")
 

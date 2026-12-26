@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, TypeVar, overload
 
 import jax
 import jax.numpy as jnp
@@ -9,6 +9,10 @@ import numpy as np
 
 if TYPE_CHECKING:
     from .coordinates import Coordinates
+
+# The kind of an expression, for operations whose result is of the same kind.
+ExprT = TypeVar("ExprT", "Function", "Array", "Expr")
+_SubclassT = TypeVar("_SubclassT", bound="Function | Array")
 
 
 class Expr:
@@ -36,13 +40,20 @@ class Expr:
     # Make NumPy arrays on the left of an operator defer to Expr.
     __array_ufunc__ = None
 
-    def __new__(cls, *args: Any, **kwargs: Any) -> Expr:
-        """Choose between Function and Array when Expr is constructed directly."""
-        if cls is Expr:
-            op_args = kwargs.get("args", args[1] if len(args) > 1 else ())
-            is_function = any(isinstance(a, Function) for a in op_args)
-            cls = Function if is_function else Array
-        return super().__new__(cls)
+    @overload
+    def __new__(cls: type[_SubclassT], *args: Any, **kwargs: Any) -> _SubclassT: ...
+    @overload
+    def __new__(cls, op: Callable[..., Any], args: tuple[Any, ...] = ()) -> Any: ...
+    def __new__(cls, *args: Any, **kwargs: Any) -> Any:
+        """Choose between Function and Array when Expr is constructed directly.
+
+        Which one depends on the values in args, so the type of the result is Any.
+        """
+        if cls is not Expr:
+            return super().__new__(cls)
+        op_args = kwargs.get("args", args[1] if len(args) > 1 else ())
+        is_function = any(isinstance(a, Function) for a in op_args)
+        return object.__new__(Function if is_function else Array)
 
     def __init__(self, op: Callable[..., Any], args: tuple[Any, ...] = ()) -> None:
         """Create an expression that applies op to args."""
@@ -89,22 +100,72 @@ class Expr:
             )
         return values[self]
 
-    def __getitem__(self, idx):
+    # An operation on a Function gives a Function, whatever the other operand is.
+    def __getitem__(self: ExprT, idx: Any) -> ExprT:
         return Expr(lambda val: val[idx], (self,))
 
-    def __add__(self, other): return Expr(jnp.add, (self, other))
-    def __radd__(self, other): return Expr(jnp.add, (other, self))
-    def __mul__(self, other): return Expr(jnp.multiply, (self, other))
-    def __rmul__(self, other): return Expr(jnp.multiply, (other, self))
-    def __sub__(self, other): return Expr(jnp.subtract, (self, other))
-    def __rsub__(self, other): return Expr(jnp.subtract, (other, self))
-    def __truediv__(self, other): return Expr(jnp.divide, (self, other))
-    def __rtruediv__(self, other): return Expr(jnp.divide, (other, self))
-    def __pow__(self, other): return Expr(jnp.power, (self, other))
-    def __rpow__(self, other): return Expr(jnp.power, (other, self))
-    def __matmul__(self, other): return Expr(jnp.matmul, (self, other))
-    def __rmatmul__(self, other): return Expr(jnp.matmul, (other, self))
-    def __neg__(self): return Expr(jnp.negative, (self,))
+    def __neg__(self: ExprT) -> ExprT:
+        return Expr(jnp.negative, (self,))
+
+    @overload
+    def __add__(self, other: Function) -> Function: ...
+    @overload
+    def __add__(self: ExprT, other: Any) -> ExprT: ...
+    def __add__(self, other: Any) -> Expr:
+        return Expr(jnp.add, (self, other))
+
+    def __radd__(self: ExprT, other: Any) -> ExprT:
+        return Expr(jnp.add, (other, self))
+
+    @overload
+    def __mul__(self, other: Function) -> Function: ...
+    @overload
+    def __mul__(self: ExprT, other: Any) -> ExprT: ...
+    def __mul__(self, other: Any) -> Expr:
+        return Expr(jnp.multiply, (self, other))
+
+    def __rmul__(self: ExprT, other: Any) -> ExprT:
+        return Expr(jnp.multiply, (other, self))
+
+    @overload
+    def __sub__(self, other: Function) -> Function: ...
+    @overload
+    def __sub__(self: ExprT, other: Any) -> ExprT: ...
+    def __sub__(self, other: Any) -> Expr:
+        return Expr(jnp.subtract, (self, other))
+
+    def __rsub__(self: ExprT, other: Any) -> ExprT:
+        return Expr(jnp.subtract, (other, self))
+
+    @overload
+    def __truediv__(self, other: Function) -> Function: ...
+    @overload
+    def __truediv__(self: ExprT, other: Any) -> ExprT: ...
+    def __truediv__(self, other: Any) -> Expr:
+        return Expr(jnp.divide, (self, other))
+
+    def __rtruediv__(self: ExprT, other: Any) -> ExprT:
+        return Expr(jnp.divide, (other, self))
+
+    @overload
+    def __pow__(self, other: Function) -> Function: ...
+    @overload
+    def __pow__(self: ExprT, other: Any) -> ExprT: ...
+    def __pow__(self, other: Any) -> Expr:
+        return Expr(jnp.power, (self, other))
+
+    def __rpow__(self: ExprT, other: Any) -> ExprT:
+        return Expr(jnp.power, (other, self))
+
+    @overload
+    def __matmul__(self, other: Function) -> Function: ...
+    @overload
+    def __matmul__(self: ExprT, other: Any) -> ExprT: ...
+    def __matmul__(self, other: Any) -> Expr:
+        return Expr(jnp.matmul, (self, other))
+
+    def __rmatmul__(self: ExprT, other: Any) -> ExprT:
+        return Expr(jnp.matmul, (other, self))
 
 
 class Function(Expr):
@@ -129,12 +190,12 @@ class Function(Expr):
             ValueError: If the function depends on more than one set of
                 coordinates, because the arguments would be ambiguous.
         """
-        if len(self._variables) > 1:
+        variable, *others = self._variables
+        if others:
             raise ValueError(
                 "can't call a function that depends on more than one set of "
                 "coordinates; create all inputs with one coordinates(n)"
             )
-        variable = self._variables[0]
         if any(isinstance(arg, Function) for arg in args):
             return self._replace({variable: variable.substitute(*args)})
 
@@ -205,4 +266,4 @@ def walk(expr: Expr) -> list[Expr]:
     return order
 
 
-__all__ = ["Array", "Expr", "Function", "walk"]
+__all__ = ["Array", "Expr", "ExprT", "Function", "walk"]

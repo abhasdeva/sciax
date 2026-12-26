@@ -1,17 +1,48 @@
 from collections.abc import Callable
-from typing import Any
+from typing import Any, Protocol, overload
 
 import jax.numpy as jnp
+from jax.typing import ArrayLike
 
-from .expr import Expr
-
-
-def _wrap_unary(op: Callable[..., Any]) -> Callable[[Any], Expr]:
-    return lambda expr: Expr(op, (expr,))
+from .expr import Array, Expr, ExprT, Function
 
 
-def _wrap_binary(op: Callable[..., Any]) -> Callable[[Any, Any], Expr]:
-    return lambda expr1, expr2: Expr(op, (expr1, expr2))
+class _Unary(Protocol):
+    """Type of a function of one expression or constant value."""
+
+    @overload
+    def __call__(self, expr: ExprT, /) -> ExprT: ...
+    @overload
+    def __call__(self, expr: ArrayLike, /) -> Array: ...
+
+
+class _Binary(Protocol):
+    """Type of a function of two expressions or constant values."""
+
+    @overload
+    def __call__(self, expr1: Function, expr2: Any, /) -> Function: ...
+    @overload
+    def __call__(self, expr1: Any, expr2: Function, /) -> Function: ...
+    @overload
+    def __call__(
+        self, expr1: Array | ArrayLike, expr2: Array | ArrayLike, /
+    ) -> Array: ...
+    @overload
+    def __call__(self, expr1: Any, expr2: Any, /) -> Expr: ...
+
+
+def _wrap_unary(op: Callable[..., Any]) -> _Unary:
+    def apply(expr: Any) -> Any:
+        return Expr(op, (expr,))
+
+    return apply
+
+
+def _wrap_binary(op: Callable[..., Any]) -> _Binary:
+    def apply(expr1: Any, expr2: Any) -> Any:
+        return Expr(op, (expr1, expr2))
+
+    return apply
 
 
 # Trigonometric functions
