@@ -94,23 +94,35 @@ power = _wrap_binary(jnp.power)
 
 
 __all__ = [
-    # Trigonometric
-    "sin", "cos", "tan",
-    # Inverse trigonometric
-    "asin", "acos", "atan",
-    # Hyperbolic
-    "sinh", "cosh", "tanh",
-    # Inverse hyperbolic
-    "asinh", "acosh", "atanh",
-    # Exponential and logarithmic
-    "exp", "exp2", "expm1",
-    "log", "log2", "log10", "log1p",
+    "abs",
+    "acos",
+    "acosh",
+    "asin",
+    "asinh",
+    "atan",
+    "atan2",
+    "atanh",
+    "ceil",
+    "cos",
+    "cosh",
+    "exp",
+    "exp2",
+    "expm1",
+    "floor",
+    "log",
+    "log1p",
+    "log2",
+    "log10",
+    "maximum",
+    "mean",
+    "minimum",
+    "power",
+    "round",
+    "sign",
+    "sin",
+    "sinh",
     "sqrt",
-    # Absolute, sign, and rounding
-    "abs", "sign",
-    "ceil", "floor", "round",
-    # Reductions
-    "sum", "mean",
-    # Binary functions
-    "atan2", "maximum", "minimum", "power",
+    "sum",
+    "tan",
+    "tanh",
 ]

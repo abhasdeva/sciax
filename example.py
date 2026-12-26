@@ -1,9 +1,27 @@
 import jax.numpy as jnp
+
 from sciax import (
-    Expr, array, coordinates, derivative, jit, mean,
-    sin, exp, tanh, sinh, log2, log1p,
-    asin, acos, abs, floor, ceil,
-    atan2, maximum, minimum, power,
+    Expr,
+    abs,
+    acos,
+    array,
+    asin,
+    atan2,
+    ceil,
+    coordinates,
+    derivative,
+    exp,
+    floor,
+    jit,
+    log1p,
+    log2,
+    maximum,
+    mean,
+    minimum,
+    power,
+    sin,
+    sinh,
+    tanh,
 )
 
 # --- Single variable ---

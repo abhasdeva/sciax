@@ -1,9 +1,26 @@
 """Test derivatives of all mathematical functions."""
 import jax.numpy as jnp
+
 from sciax import (
-    Expr, coordinates, derivative,
-    sin, asin, acos, atan,
-    sinh, cosh, tanh, exp, exp2, expm1, log2, log10, log1p, atan2, maximum, power,
+    Expr,
+    acos,
+    asin,
+    atan,
+    atan2,
+    coordinates,
+    cosh,
+    derivative,
+    exp,
+    exp2,
+    expm1,
+    log1p,
+    log2,
+    log10,
+    maximum,
+    power,
+    sin,
+    sinh,
+    tanh,
 )
 
 print("Testing derivatives:\n")

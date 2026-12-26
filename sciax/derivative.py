@@ -5,9 +5,9 @@ from typing import Any, Literal, overload
 import jax
 import jax.numpy as jnp
 
+from .array import ArrayValue
 from .coordinates import Component, Coordinates
 from .expr import Array, Expr, ExprT, Function, walk
-from .array import ArrayValue
 
 
 @overload

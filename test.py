@@ -1,9 +1,7 @@
 """Test derivatives of all mathematical functions."""
 import jax.numpy as jnp
-from sciax import (
-    coordinates, derivative,
-    sin
-)
+
+from sciax import coordinates, derivative, sin
 
 x = coordinates()
 df = derivative(sin(x), x)
