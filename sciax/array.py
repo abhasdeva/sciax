@@ -67,7 +67,7 @@ class ArrayValue(Array):
         return self._value
 
     @value.setter
-    def value(self, value: ArrayLike) -> None:
+    def value(self, value: ArrayLike | Sequence[Any]) -> None:
         if isinstance(value, Expr):
             raise TypeError(
                 "can't set an array to an expression; use its .value, and compute "
@@ -113,7 +113,7 @@ class ArrayVector(Array):
         return super().value
 
     @value.setter
-    def value(self, value: ArrayLike) -> None:
+    def value(self, value: ArrayLike | Sequence[Any]) -> None:
         if isinstance(value, Expr):
             raise TypeError("can't set arrays to an expression; use its .value")
         new = jnp.asarray(value)

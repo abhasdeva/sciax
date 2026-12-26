@@ -25,7 +25,7 @@ Documentation = "https://abhasdeva.github.io/sciax/"
 Repository = "https://github.com/abhasdeva/sciax"
 
 [dependency-groups]
-dev = ["pyright[nodejs]", "ruff"]
+dev = ["pyright[nodejs]", "pytest", "ruff"]
 docs = ["matplotlib", "myst-nb", "sphinx", "sphinx-book-theme"]
 
 [tool.setuptools]
@@ -34,6 +34,9 @@ packages = ["sciax"]
 [tool.ruff.lint.per-file-ignores]
 # `Self` would be wrong for operators: `-layer` is a Function, not a Linear.
 "sciax/expr.py" = ["PYI019"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
 
 [tool.pyright]
 venvPath = "."
