@@ -1,6 +1,6 @@
 from . import nn
 from .argument import argument
-from .array import array
+from .array import array, arrays
 from .derivative import derivative
 from .expr import Expr
 from .jit import jit
@@ -45,6 +45,7 @@ __all__ = [
     "acosh",
     "argument",
     "array",
+    "arrays",
     "asin",
     "asinh",
     "atan",

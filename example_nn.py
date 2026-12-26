@@ -1,4 +1,4 @@
-from sciax import argument, array, derivative, jit, mean, nn
+from sciax import argument, array, arrays, derivative, jit, mean, nn
 
 
 def main() -> None:
@@ -21,7 +21,7 @@ def main() -> None:
     loss = mean((model(X) - Y) ** 2)
 
     # 4. Minimize it with respect to the weights, which the model then uses
-    params = [layer1.w, layer1.b, layer2.w, layer2.b]
+    params = arrays(model)
     grad = jit(derivative(loss, wrt=params))
     learning_rate = 0.5
 

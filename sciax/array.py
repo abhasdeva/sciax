@@ -6,7 +6,7 @@ import jax.numpy as jnp
 from jax.core import Tracer
 from jax.typing import ArrayLike, DTypeLike
 
-from .expr import Array, Expr
+from .expr import Array, Expr, walk
 
 # The arrays used by each function that `jit` is tracing, innermost last, with
 # the value each one had before.
@@ -139,4 +139,22 @@ def array(
     return ArrayValue(data)
 
 
-__all__ = ["ArrayValue", "array", "traces"]
+def arrays(expr: Expr) -> list[ArrayValue]:
+    """Return the arrays in an expression, such as all the weights of a network.
+
+    Args:
+        expr: Expression to search.
+
+    Returns:
+        Every array in expr that was created with `array` or by a layer, each of
+        them once. That includes constants created with `array`, so use plain
+        numbers for constants that shouldn't be fitted.
+
+    Example:
+        params = arrays(model)
+        grad = derivative(loss, wrt=params)
+    """
+    return [node for node in walk(expr) if isinstance(node, ArrayValue)]
+
+
+__all__ = ["ArrayValue", "array", "arrays", "traces"]

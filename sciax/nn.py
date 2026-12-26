@@ -1,8 +1,8 @@
 import jax
 import jax.numpy as jnp
 
-from .array import ArrayValue
-from .expr import Expr, ExprT, Function, walk
+from .array import ArrayValue, arrays
+from .expr import Expr, ExprT, Function
 
 
 class Linear(Function):
@@ -92,8 +92,8 @@ def init(expr: Expr, seed: int) -> None:
         seed: Whole number that determines the random values. The same seed
             always gives the same values.
     """
-    arrays = [node for node in walk(expr) if isinstance(node, ArrayValue)]
-    for a, k in zip(arrays, jax.random.split(jax.random.key(seed), len(arrays))):
+    found = arrays(expr)
+    for a, k in zip(found, jax.random.split(jax.random.key(seed), len(found))):
         if a.initializer is not None:
             a.value = a.initializer(k, a.value.shape)
 
