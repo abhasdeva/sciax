@@ -35,8 +35,8 @@ and fits `u` to measurements, which finds the network's weights and `k` together
 - Functions, gradients, and training steps can be compiled with JAX.
 
 > **Early version.** sciax is an experiment, and its API will change. It has one
-> layer type, no built-in optimizers, and no automated tests yet, and it has only
-> been tried on small problems on a CPU.
+> layer type, one optimizer, and no automated tests yet, and it has only been tried on
+> small problems on a CPU.
 
 **[Read the documentation](https://abhasdeva.github.io/sciax/)** for tutorials and the
 API reference.
@@ -112,7 +112,7 @@ Install sciax, clone the repository, and run them with, for example,
 The goal is to write neural networks and simulations in the same language, and to
 combine them. None of this exists yet, and the order may change.
 
-1. **Training:** optimizers such as Adam, more layers, and automated tests
+1. **Training:** more layers and optimizers, and automated tests
 2. **Finite elements:** solve equations written in weak form, similar to
    [FEniCSx](https://fenicsproject.org)
 3. **Finite volumes:** solve conservation laws on a mesh, similar to

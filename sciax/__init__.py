@@ -1,4 +1,5 @@
 from . import nn
+from .adam import adam
 from .argument import argument
 from .array import array, arrays
 from .derivative import derivative
@@ -43,6 +44,7 @@ __all__ = [
     "abs",
     "acos",
     "acosh",
+    "adam",
     "argument",
     "array",
     "arrays",

@@ -16,11 +16,12 @@ arrays made with `array` or `arrays` or by a layer, setting `.value` changes the
 .. autofunction:: sciax.arrays
 ```
 
-## Derivatives and compiling
+## Derivatives and training
 
 ```{eval-rst}
 .. autofunction:: sciax.derivative
 .. autofunction:: sciax.jit
+.. autofunction:: sciax.adam
 ```
 
 ## Math functions

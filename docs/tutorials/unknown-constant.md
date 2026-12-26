@@ -24,7 +24,8 @@ from math import pi
 
 import matplotlib.pyplot as plt
 
-from sciax import argument, array, arrays, exp, jit, mean, nn, sin, tanh
+from sciax import adam, argument, array, arrays, exp, jit, mean
+from sciax import nn, sin, tanh
 from sciax import derivative as D
 
 p = argument(shape=2)
@@ -73,18 +74,11 @@ values = argument(2)  # the measured values
 
 equation_loss = mean(residual(grid) ** 2)
 data_loss = mean((u(places) - values) ** 2)
-loss = 0.02 * equation_loss + data_loss
+loss = equation_loss + data_loss
 
 grid_points = array([[i / 20, j / 20] for i in range(21) for j in range(21)])
 data = (grid_points, measured_points, measured_values)
 ```
-
-:::{note}
-The factor `0.02` keeps the training stable. The equation part reacts much more
-strongly to `k` than to the weights, and without the factor, the steps would be too
-large for `k`. For another equation, you may have to try a few values. If the loss
-becomes `nan`, make the factor or the steps smaller.
-:::
 
 ## Training
 
@@ -93,11 +87,33 @@ becomes `nan`, make the factor or the steps smaller.
 ```{code-cell}
 params = arrays(residual)
 grad = jit(D(loss, wrt=params))
+```
+
+There is one new problem. This loss reacts much more strongly to `k` than to the
+weights. Steps that are right for the weights are far too large for `k`, and steps that
+are right for `k` would take forever to train the weights.
+
+Adam solves this by scaling the steps for each number separately. It keeps an average
+$m$ of the gradients $g$ and an average $v$ of their squares. In step $n$, it goes in the
+direction
+
+$$
+\frac{m / (1 - 0.9^n)}{\sqrt{v / (1 - 0.999^n)} + 10^{-8}},
+\qquad m \leftarrow 0.9\,m + 0.1\,g,
+\quad v \leftarrow 0.999\,v + 0.001\,g^2
+$$
+
+A number with large gradients is divided by a large $\sqrt{v}$, so all numbers move at a
+similar speed. In sciax, `adam` gives a function that turns a gradient into this
+direction:
+
+```{code-cell}
+direction = adam(params)
 
 history = []
-for step in range(6001):
+for step in range(1001):
     history.append(float(k))
-    params.value -= 1.0 * grad(*data)
+    params.value -= 0.01 * direction(grad(*data))
 
 print(f"k = {k:.4f}")
 ```
@@ -112,8 +128,8 @@ plt.legend()
 plt.show()
 ```
 
-After a quick start, `k` moves slowly, because the network has to improve together
-with it.
+At first, `k` jumps around, because the network is not good yet. After about 200 steps,
+both have settled.
 
 ## Use the result
 

@@ -1,7 +1,7 @@
 import random
 from math import pi
 
-from sciax import argument, array, arrays, exp, jit, mean, nn, sin, tanh
+from sciax import adam, argument, array, arrays, exp, jit, mean, nn, sin, tanh
 from sciax import derivative as D
 
 
@@ -37,24 +37,25 @@ def main() -> None:
     )
 
     # 5. Write the loss, which is small if u satisfies the equation on a grid of points
-    # and matches the measurements. The equation has a low weight because the loss is
-    # very sensitive to k, and training would be unstable otherwise
+    # and matches the measurements
     grid = argument(0)  # all points where the equation is checked
     places = argument(1)  # all points where u was measured
     values = argument(2)  # the measured values of u
-    loss = 0.02 * mean(residual(grid) ** 2) + mean((u(places) - values) ** 2)
+    loss = mean(residual(grid) ** 2) + mean((u(places) - values) ** 2)
     grid_points = array([[i / 20, j / 20] for i in range(21) for j in range(21)])
     data = (grid_points, measured_points, measured_values)
 
-    # 6. Minimize it with respect to the weights and k
+    # 6. Minimize it with respect to the weights and k. The loss reacts much more
+    # strongly to k, so use Adam, which scales the steps for every number separately
     params = arrays(residual)
     grad = jit(D(loss, wrt=params))
-    learning_rate = 1.0
+    direction = adam(params)
+    learning_rate = 0.01
 
-    for epoch in range(6001):
-        if epoch % 1000 == 0:
+    for epoch in range(1001):
+        if epoch % 200 == 0:
             print(f"Epoch {epoch:04d} -> Loss: {loss(*data):.6f}, k: {k:.4f}")
-        params.value -= learning_rate * grad(*data)
+        params.value -= learning_rate * direction(grad(*data))
 
     print(f"\nFound k = {k:.4f} (Expected {true_k})")
 
