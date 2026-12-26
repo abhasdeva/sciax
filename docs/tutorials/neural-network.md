@@ -129,7 +129,7 @@ for step in range(2001):
     if step % 500 == 0:
         print(f"Step {step:4d}: loss {loss(inputs, targets):.4f}")
     for param, g in zip(params, grad(inputs, targets)):
-        param -= 2.0 * g
+        param.value -= 2.0 * g
 ```
 
 ## The result

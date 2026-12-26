@@ -59,7 +59,7 @@ def derivative(
 
         X, Y = argument(0), argument(1)
         loss = mean((u(X) - Y)**2)
-        k -= 0.1 * derivative(loss, wrt=k)(inputs, targets)
+        k.value -= 0.1 * derivative(loss, wrt=k)(inputs, targets)
     """
     if not isinstance(f, Expr):
         raise TypeError(

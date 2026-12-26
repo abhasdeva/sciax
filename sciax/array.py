@@ -1,5 +1,5 @@
 from collections.abc import Callable, Sequence
-from typing import Any, Self
+from typing import Any, NoReturn
 
 import jax
 import jax.numpy as jnp
@@ -69,22 +69,18 @@ class ArrayValue(Array):
             )
         self._value = new.astype(old.dtype)
 
-    # Like NumPy arrays, these change the array itself instead of making a new one.
-    def __iadd__(self, other: ArrayLike) -> Self:
-        self.value = self.value + other
-        return self
+    def _reject_in_place(self, other: Any) -> NoReturn:
+        """Explain how to change the array, for operators such as `a -= 0.5`.
 
-    def __isub__(self, other: ArrayLike) -> Self:
-        self.value = self.value - other
-        return self
+        Without this, Python would run `a = a - 0.5`, which leaves the array as it is.
+        """
+        raise TypeError(
+            "an array is changed through its value: use a.value -= ... instead of "
+            "a -= ..., or a = a - ... to make a new expression"
+        )
 
-    def __imul__(self, other: ArrayLike) -> Self:
-        self.value = self.value * other
-        return self
-
-    def __itruediv__(self, other: ArrayLike) -> Self:
-        self.value = self.value / other
-        return self
+    __iadd__ = __isub__ = __imul__ = __itruediv__ = _reject_in_place
+    __ipow__ = __imatmul__ = _reject_in_place
 
 
 def array(
@@ -94,11 +90,11 @@ def array(
 ) -> ArrayValue:
     """Create an array for data, constants, or values to fit.
 
-    An array keeps its symbol in expressions: unlike in NumPy, `k**2` is not
-    computed right away and still depends on `k`. Operators such as `k -= 0.1`
-    update k in place, and so every expression that contains it, while
-    `k = k - 0.1` makes a new expression. Set `k.value` to replace the value. `*`
-    is always elementwise; use `@` for matrix products.
+    An array is a variable, and `k.value` is the value it has right now. Expressions
+    such as `k**2` are not computed right away, and always use the current value.
+    Change it with `k.value = 3.0` or `k.value -= 0.1`, which every expression that
+    contains k follows. `k = k - 0.1` only makes a new expression. `*` is always
+    elementwise; use `@` for matrix products.
 
     Args:
         value: A number, nested sequence, or NumPy or JAX array.
@@ -123,7 +119,7 @@ def array(
         X, Y = argument(0), argument(1)
         loss = mean((model(X) - Y)**2)
         grad = jit(derivative(loss, wrt=k))
-        k -= 0.1 * grad(inputs, targets)
+        k.value -= 0.1 * grad(inputs, targets)
     """
     data = jnp.asarray(value, dtype=dtype)
     if jnp.iscomplexobj(data):

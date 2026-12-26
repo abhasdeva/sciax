@@ -107,15 +107,16 @@ sciax, because `jax.jit` would keep using the old values of `a` and `b`.
 
 ## Training
 
-Now take many small steps against the gradient. `p -= ...` changes the array itself,
-so `model` and `loss` use the new value right away:
+`a` and `b` are variables, and `a.value` is the number that `a` holds right now. Now
+change these numbers in many small steps against the gradient. `model` and `loss`
+always use the current ones:
 
 ```{code-cell}
 history = []
 for step in range(300):
     history.append(float(loss(times, measured)))
     for p, g in zip(params, grad(times, measured)):
-        p -= 0.3 * g
+        p.value -= 0.3 * g
 
 print(f"a = {a:.3f}, b = {b:.3f}")
 ```

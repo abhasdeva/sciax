@@ -98,7 +98,7 @@ history = []
 for step in range(6001):
     history.append(float(k))
     for param, g in zip(params, grad(*data)):
-        param -= 1.0 * g
+        param.value -= 1.0 * g
 
 print(f"k = {k:.4f}")
 ```

@@ -94,7 +94,7 @@ inputs = array([[0, 0], [0, 1], [1, 0], [1, 1]])
 targets = array([[0], [1], [1], [0]])
 for _ in range(1000):
     for p, g in zip(params, grad(inputs, targets)):
-        p -= 0.5 * g
+        p.value -= 0.5 * g
 
 model([0.0, 1.0])               # close to 1
 ```

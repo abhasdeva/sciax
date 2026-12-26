@@ -107,20 +107,56 @@ print(len(arrays(speed - 9.81 * x)))
 
 Write constants as plain numbers, or list the arrays you want to fit yourself.
 
-## Writing `p = p - ...` instead of `p -= ...`
+## Changing an array without `.value`
 
-`p -= ...` changes the array, and every expression that contains it follows.
-`p = p - ...` creates a new expression, and the old ones still use the old array:
+`a = array(1.0)` creates a variable, and `a.value` is the number it holds right now. To
+change it, set its value. Every expression that contains the variable follows:
+
+```{code-cell}
+a = array(1.0)
+f = a * x
+
+a.value -= 0.5
+print(f(1.0))
+```
+
+`a = a - 0.5` does something else. It makes a new expression, and the name `a` now
+refers to that one. Python does this without telling sciax, so `f` still uses the old
+variable:
 
 ```{code-cell}
 a = array(1.0)
 f = a * x
 
 a = a - 0.5
-print(f(1.0))
+print("a:   ", a)
+print("f(1):", f(1.0))
 ```
 
-The result is still 1, although `a` is now 0.5.
+`a -= 0.5` would have the same effect, so sciax gives an error for it.
+
+Only variables can be changed. Everything that you calculate from them is an
+expression, even a single item:
+
+```{code-cell}
+prices = array([10.0, 20.0, 30.0])
+total = prices[0] + prices[1] + prices[2]
+
+first = prices[0]
+first -= 5.0  # makes a new expression
+
+print("first: ", first)
+print("prices:", prices)
+print("total: ", total)
+```
+
+`first` looks right, but the prices are the same as before. Change the variable
+itself, and the total follows:
+
+```{code-cell}
+prices.value = [5.0, 20.0, 30.0]
+print("total: ", total)
+```
 
 ## Using the same position twice
 

@@ -52,7 +52,7 @@ def jit(fn: Callable[..., Any]) -> Callable[..., Any]:
     Example:
         grad = jit(derivative(loss, wrt=params))
         for p, g in zip(params, grad(inputs, targets)):
-            p -= 0.1 * g
+            p.value -= 0.1 * g
     """
     # Every array that fn was found to use, extended while tracing.
     arrays: list[ArrayValue] = []
