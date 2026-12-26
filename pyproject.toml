@@ -39,5 +39,6 @@ packages = ["sciax"]
 testpaths = ["tests"]
 
 [tool.pyright]
+ignore = ["docs"]  # needs Sphinx, which only the docs group installs
 venvPath = "."
 venv = ".venv"
