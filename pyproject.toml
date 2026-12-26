@@ -5,9 +5,23 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "sciax"
 version = "0.1.0"
-description = "A symbolic expression library built on JAX"
+description = "Write neural networks and differential equations like maths, on JAX"
+readme = "README.md"
+license = "BSD-3-Clause"
+license-files = ["LICENSE"]
+authors = [{ name = "Abhas Deva" }]
+keywords = ["jax", "symbolic", "neural networks", "differential equations"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering",
+]
 requires-python = ">=3.12"
 dependencies = ["jax>=0.9.2"]
+
+[project.urls]
+Repository = "https://github.com/abhasdeva/sciax"
 
 [dependency-groups]
 dev = ["pyright[nodejs]", "ruff"]
