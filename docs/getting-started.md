@@ -98,6 +98,17 @@ start = u(x, 0.0)
 print(start(3.0))
 ```
 
+Replacing the first input, as in `u(2.0, t)`, works too, but the result still expects
+two values. `t` was created with position 1, so it is always the second one. To get a
+function of one input, pass a new argument with position 0, which is the default:
+
+```{code-cell}
+s = argument(shape=())
+end = u(2.0, s)
+
+print(end(5.0))
+```
+
 ## Next step
 
 So far, every number in the formulas was known. In [](tutorials/fit-a-curve.md), you
