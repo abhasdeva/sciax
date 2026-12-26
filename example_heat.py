@@ -39,12 +39,12 @@ def main() -> None:
     # 5. Write the loss, which is small if u satisfies the equation on a grid of points
     # and matches the measurements. The equation has a low weight because the loss is
     # very sensitive to k, and training would be unstable otherwise
-    P = argument(0)
-    M = argument(1)
-    V = argument(2)
-    loss = 0.02 * mean(residual(P) ** 2) + mean((u(M) - V) ** 2)
-    points = array([[i / 20, j / 20] for i in range(21) for j in range(21)])
-    data = (points, measured_points, measured_values)
+    grid = argument(0)  # all points where the equation is checked
+    places = argument(1)  # all points where u was measured
+    values = argument(2)  # the measured values of u
+    loss = 0.02 * mean(residual(grid) ** 2) + mean((u(places) - values) ** 2)
+    grid_points = array([[i / 20, j / 20] for i in range(21) for j in range(21)])
+    data = (grid_points, measured_points, measured_values)
 
     # 6. Minimize it with respect to the weights and k
     params = arrays(residual)
