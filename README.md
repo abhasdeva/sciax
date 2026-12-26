@@ -98,11 +98,12 @@ model([0.0, 1.0])               # close to 1
 
 ## Examples
 
-Clone the repository to run them:
+Install sciax, clone the repository, and run them with, for example,
+`python examples/network.py`:
 
-- [example.py](example.py): functions, derivatives, and fitting a curve
-- [example_nn.py](example_nn.py): the network above
-- [example_heat.py](example_heat.py): finding `k` in a heat equation
+- [basics.py](examples/basics.py): functions, derivatives, and fitting a curve
+- [network.py](examples/network.py): the network above
+- [heat_equation.py](examples/heat_equation.py): finding `k` in a heat equation
 
 ## Roadmap
 
