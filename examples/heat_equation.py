@@ -53,11 +53,11 @@ def main() -> None:
 
     for epoch in range(6001):
         if epoch % 1000 == 0:
-            print(f"Epoch {epoch:04d} -> Loss: {loss(*data):.6f}, k: {k.value:.4f}")
+            print(f"Epoch {epoch:04d} -> Loss: {loss(*data):.6f}, k: {k:.4f}")
         for param, g in zip(params, grad(*data)):
             param -= learning_rate * g
 
-    print(f"\nFound k = {k.value:.4f} (Expected {true_k})")
+    print(f"\nFound k = {k:.4f} (Expected {true_k})")
 
     # 7. Compare with the exact solution
     print("\n--- Solution at x = 0.5 ---")

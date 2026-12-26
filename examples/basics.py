@@ -90,7 +90,7 @@ grad = jit(derivative(loss, wrt=params))
 for _ in range(4000):
     for p, g in zip(params, grad(xs, ys)):
         p -= 0.1*g
-print(f"\nFit: a = {a.value:.3f}, b = {b.value:.3f} (expected: 2.5, 0.7)")
+print(f"\nFit: a = {a:.3f}, b = {b:.3f} (expected: 2.5, 0.7)")
 
 # --- Chained expressions ---
 # g(x) = [x, x²], h(g) = sin(g[0]) + exp(g[1])

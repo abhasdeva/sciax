@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from typing import TYPE_CHECKING, Any, TypeVar, overload
 
 import jax
@@ -39,6 +39,8 @@ class Expr:
 
     # Make NumPy arrays on the left of an operator defer to Expr.
     __array_ufunc__ = None
+    # Otherwise Python would loop over expr[0], expr[1], ... without ever stopping.
+    __iter__ = None
 
     @overload
     def __new__(cls: type[_SubclassT], *args: Any, **kwargs: Any) -> _SubclassT: ...
@@ -259,8 +261,18 @@ class Array(Expr):
         """The value, computed from the current values of the arrays it uses."""
         return self._evaluate({})
 
+    def __iter__(self) -> Iterator[Array]:
+        """Loop over the first axis, giving the same expressions as indexing."""
+        return iter([self[i] for i in range(len(self.value))])
+
     def __repr__(self) -> str:
         return f"array({self.value})"
+
+    def __str__(self) -> str:
+        return str(self.value)
+
+    def __format__(self, spec: str) -> str:
+        return format(self.value, spec)
 
     def __float__(self) -> float:
         return float(self.value)
