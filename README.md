@@ -95,6 +95,17 @@ Clone the repository to run them:
 - [example_nn.py](example_nn.py): the network above
 - [example_heat.py](example_heat.py): finding `k` in a heat equation
 
+## Roadmap
+
+The goal is to write neural networks and simulations in the same language, and to
+combine them. None of this exists yet, and the order may change.
+
+1. **Training:** optimizers such as Adam, more layers, and automated tests
+2. **Finite elements:** solve equations written in weak form, similar to
+   [FEniCSx](https://fenicsproject.org)
+3. **Finite volumes:** solve conservation laws on a mesh, similar to
+   [FiPy](https://www.ctcms.nist.gov/fipy/)
+
 ## Development
 
 ```bash
