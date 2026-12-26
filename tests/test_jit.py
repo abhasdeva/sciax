@@ -9,6 +9,11 @@ from sciax import argument, array, arrays, derivative, jit, mean
 
 
 def test_follows_changes():
+    """A compiled function uses the current value of an array.
+
+    `jax.jit` would keep the value from when it was compiled. That is why sciax has its
+    own version.
+    """
     k = array(1.0)
     f = jit(k * argument(shape=()))
     assert_allclose(f(2.0), 2)
@@ -17,6 +22,7 @@ def test_follows_changes():
 
 
 def test_changes_arrays():
+    """A compiled function can change arrays, and both new values are used together."""
     a, b = array(1.0), array(10.0)
 
     @jit
@@ -30,6 +36,11 @@ def test_changes_arrays():
 
 
 def test_is_compiled_once():
+    """Changing an array doesn't compile the function again.
+
+    The Python code only runs while the function is compiled, so `runs` counts how often
+    that happens.
+    """
     k = array(1.0)
     runs = []
 
@@ -47,6 +58,7 @@ def test_is_compiled_once():
 
 
 def test_training_step():
+    """A whole training step can be compiled, and finds the line y = 2*x + 1."""
     a, b = array(0.0), array(0.0)
     x, X, Y = argument(shape=()), argument(0), argument(1)
     params = arrays(a, b)
@@ -63,6 +75,10 @@ def test_training_step():
 
 
 def test_passed_arrays_are_read_only():
+    """An array passed as an argument can be used, but not changed.
+
+    The function only sees a copy, so a change would be lost without anyone noticing.
+    """
     k = array(1.0)
     assert_allclose(jit(lambda q: q * 2)(k), 2)
 
@@ -75,6 +91,7 @@ def test_passed_arrays_are_read_only():
 
 
 def test_arrays_are_restored_after_an_error():
+    """If a compiled function fails, the arrays keep the values they had before."""
     k = array(1.0)
 
     @jit
@@ -88,6 +105,7 @@ def test_arrays_are_restored_after_an_error():
 
 
 def test_jax_jit_cannot_change_arrays():
+    """Changing an array in `jax.jit` gives an error that names sciax's `jit`."""
     k = array(1.0)
 
     @jax.jit

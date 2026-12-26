@@ -10,6 +10,7 @@ from sciax import adam, argument, array, arrays, derivative, jit, mean, nn, tanh
 
 
 def make_network():
+    """Create a small network with two layers and random weights."""
     p = argument(shape=2)
     layer1 = nn.linear(p, 8)
     layer2 = nn.linear(nn.relu(layer1), 3)
@@ -19,6 +20,7 @@ def make_network():
 
 
 def network_in_jax(weights, x):
+    """Compute the same network in plain JAX, as an independent reference."""
     w1, b1, w2, b2 = weights
     return jax.nn.sigmoid(jax.nn.relu(x @ w1 + b1) @ w2 + b2)
 
@@ -26,6 +28,11 @@ def network_in_jax(weights, x):
 @pytest.mark.parametrize("compiled", [False, True])
 @pytest.mark.parametrize("count", [4, 7])
 def test_loss_and_gradients(compiled, count):
+    """The loss and all gradients are the same as for this network in plain JAX.
+
+    This covers the gradients for the weights, inputs, and targets, with two sizes of
+    data, and with and without `jit`.
+    """
     model, layer1, layer2 = make_network()
     X, Y = argument(0), argument(1)
     loss = mean((model(X) - Y) ** 2)
@@ -51,6 +58,7 @@ def test_loss_and_gradients(compiled, count):
 
 
 def test_output_shapes():
+    """`shape=()` gives one number per point, and `shape=8` gives 8 numbers."""
     p = argument(shape=2)
     number, vector = nn.linear(p, shape=()), nn.linear(p, 8)
     assert number.w.value.shape == (2,)
@@ -61,6 +69,10 @@ def test_output_shapes():
 
 
 def test_init():
+    """`nn.init` draws weights within the expected limits.
+
+    Another seed gives other weights, and the same seed gives the same ones again.
+    """
     model, layer1, _ = make_network()
     first = layer1.w.value
     assert np.abs(first).max() <= 2**-0.5
@@ -71,12 +83,14 @@ def test_init():
 
 
 def test_init_keeps_other_arrays():
+    """`nn.init` only changes weights of layers, not arrays made by the user."""
     k = array(3.0)
     nn.init(k * nn.linear(argument(shape=2), shape=()), seed=0)
     assert_allclose(k.value, 3)
 
 
 def test_activation_functions():
+    """The activation functions match their formulas."""
     x = argument(shape=3)
     values = np.array([-1.0, 0.0, 2.0])
     assert_allclose(nn.relu(x)(values), [0, 0, 2])
@@ -86,6 +100,7 @@ def test_activation_functions():
 
 
 def test_linear_errors():
+    """Each input that a layer can't use gives an error that says what is wrong."""
     with pytest.raises(TypeError, match="function"):
         nn.linear(array([1.0, 2.0]), 3)
     with pytest.raises(ValueError, match="number of features"):
@@ -97,7 +112,11 @@ def test_linear_errors():
 
 
 def test_solves_an_equation():
-    """Fit u' = -k*u with u(0) = 1, where u contains a network and k is unknown."""
+    """Solve u' = -k*u with u(0) = 1, and find the unknown k = 0.7 from measurements.
+
+    This is the main use of sciax in one small test: u contains a network, the equation
+    contains its derivative, and Adam fits the network and k together.
+    """
     t = argument(shape=1)
     network = nn.linear(tanh(nn.linear(t, 8)), shape=())
     nn.init(network, seed=0)
