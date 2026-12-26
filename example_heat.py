@@ -1,3 +1,4 @@
+import random
 from math import pi
 
 from sciax import argument, array, arrays, derivative, exp, jit, mean, nn, sin, tanh
@@ -6,7 +7,8 @@ from sciax import argument, array, arrays, derivative, exp, jit, mean, nn, sin, 
 def main() -> None:
     print("--- Heat Equation Example ---\n")
     # Solve ∂u/∂t = k ∂²u/∂x² for x and t between 0 and 1, where
-    # u(x, 0) = sin(πx) at the start and u(0, t) = u(1, t) = 0 at both ends
+    # u(x, 0) = sin(πx) at the start and u(0, t) = u(1, t) = 0 at both ends,
+    # and find the unknown k from noisy measurements of u
 
     # 1. Build the network as a function of one point (x, t)
     p = argument(0, shape=2)
@@ -22,25 +24,42 @@ def main() -> None:
     u = sin(pi * x) + t * x * (1 - x) * network
 
     # 3. Write the equation, which the solution satisfies where the residual is zero
-    k = 0.1
+    k = array(0.0)
     residual = derivative(u, wrt=t) - k * derivative(derivative(u, wrt=x), wrt=x)
 
-    # 4. Minimize the residual on a grid of points
-    P = argument(0)
-    loss = mean(residual(P) ** 2)
-    params = arrays(network)
-    grad = jit(derivative(loss, wrt=params))
-    points = array([[i / 20, j / 20] for i in range(21) for j in range(21)])
-    learning_rate = 0.5
+    # 4. Take measurements at random points, using the exact solution for the true k
+    true_k = 0.1
+    exact = exp(-true_k * pi**2 * t) * sin(pi * x)
+    random.seed(0)
+    measured_points = array([[random.random(), random.random()] for _ in range(50)])
+    measured_values = array(
+        [value + random.gauss(0, 0.01) for value in exact(measured_points).tolist()]
+    )
 
-    for epoch in range(2001):
-        if epoch % 500 == 0:
-            print(f"Epoch {epoch:04d} -> Loss: {loss(points):.6f}")
-        for param, g in zip(params, grad(points)):
+    # 5. Write the loss, which is small if u satisfies the equation on a grid of points
+    # and matches the measurements. The equation has a low weight because the loss is
+    # very sensitive to k, and training would be unstable otherwise
+    P = argument(0)
+    M = argument(1)
+    V = argument(2)
+    loss = 0.02 * mean(residual(P) ** 2) + mean((u(M) - V) ** 2)
+    points = array([[i / 20, j / 20] for i in range(21) for j in range(21)])
+    data = (points, measured_points, measured_values)
+
+    # 6. Minimize it with respect to the weights and k
+    params = arrays(residual)
+    grad = jit(derivative(loss, wrt=params))
+    learning_rate = 1.0
+
+    for epoch in range(6001):
+        if epoch % 1000 == 0:
+            print(f"Epoch {epoch:04d} -> Loss: {loss(*data):.6f}, k: {k.value:.4f}")
+        for param, g in zip(params, grad(*data)):
             param -= learning_rate * g
 
-    # 5. Compare with the exact solution
-    exact = exp(-k * pi**2 * t) * sin(pi * x)
+    print(f"\nFound k = {k.value:.4f} (Expected {true_k})")
+
+    # 7. Compare with the exact solution
     print("\n--- Solution at x = 0.5 ---")
     for time in (0.0, 0.25, 0.5, 0.75, 1.0):
         point = [0.5, time]
