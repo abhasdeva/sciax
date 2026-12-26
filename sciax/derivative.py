@@ -1,8 +1,10 @@
-from collections.abc import Sequence
+import itertools
+from collections.abc import Callable, Sequence
 from typing import Any, Literal, overload
 
 import jax
 import jax.numpy as jnp
+from jax.flatten_util import ravel_pytree
 
 from .argument import Argument, Component
 from .array import ArrayValue
@@ -84,7 +86,6 @@ def derivative(
     others = [t for t in targets if t not in leaves]
     groups = [[t for t in targets if t in leaves], *([t] for t in others)]
     args = (*leaves, *others)
-    jacobian = jax.jacfwd if mode == "fwd" else jax.jacrev
 
     def evaluate_derivative(*values: Any) -> Any:
         known = dict(zip(args, values, strict=True))
@@ -92,15 +93,19 @@ def derivative(
 
         def differentiate(group: list[Expr]) -> list[Any]:
             def evaluate(new: list[Any]) -> Any:
-                value = f._evaluate({**fixed, **dict(zip(group, new))})
-                return value, value
+                return f._evaluate({**fixed, **dict(zip(group, new))})
 
             # Whole numbers can't be differentiated.
             point = jax.tree.map(
                 lambda v: jnp.asarray(v, jnp.result_type(v, float)),
                 [known[t] for t in group],
             )
-            result, value = jacobian(evaluate, has_aux=True)(point)
+            if mode == "fwd":
+                result, value = jax.jacfwd(
+                    lambda new: (evaluate(new),) * 2, has_aux=True
+                )(point)
+            else:
+                result, value = _reverse_jacobian(evaluate, point)
             # The value of f can be a list too, if it is a derivative itself.
             return jax.tree.transpose(
                 jax.tree.structure(value), jax.tree.structure([0] * len(group)), result
@@ -118,6 +123,33 @@ def derivative(
         return results[0] if isinstance(wrt, Expr) else results
 
     return Expr(evaluate_derivative, args)
+
+
+def _reverse_jacobian(fn: Callable[[Any], Any], point: list[Any]) -> tuple[Any, Any]:
+    """Return the Jacobian of fn in the same form as `jax.jacrev`, and its value.
+
+    Unlike `jax.jacrev`, this is as fast as `jax.grad` if the value is one number.
+    """
+    value, pullback = jax.vjp(fn, point)
+    if isinstance(value, jax.Array) and value.shape == ():
+        return pullback(jnp.ones_like(value))[0], value
+
+    # One backward pass for each number in the value.
+    flat, unravel = ravel_pytree(value)
+    basis = jax.vmap(unravel)(jnp.eye(flat.size, dtype=flat.dtype))
+    (rows,) = jax.vmap(pullback)(basis)
+    outputs, structure = jax.tree.flatten(value)
+    stops = itertools.accumulate(jnp.size(o) for o in outputs)
+    blocks = [
+        jax.tree.map(
+            lambda r, o=o, stop=stop: r[stop - jnp.size(o) : stop].reshape(
+                jnp.shape(o) + r.shape[1:]
+            ),
+            rows,
+        )
+        for o, stop in zip(outputs, stops)
+    ]
+    return jax.tree.unflatten(structure, blocks), value
 
 
 __all__ = ["derivative"]
