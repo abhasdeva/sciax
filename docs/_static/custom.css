@@ -1,0 +1,4 @@
+/* Wrap long lines in the output of code cells instead of cutting them off. */
+div.cell_output pre {
+  white-space: pre-wrap;
+}

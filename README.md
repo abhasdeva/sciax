@@ -38,6 +38,9 @@ and fits `u` to measurements, which finds the network's weights and `k` together
 > layer type, no built-in optimizers, and no automated tests yet, and it has only
 > been tried on small problems on a CPU.
 
+**[Read the documentation](https://abhasdeva.github.io/sciax/)** for tutorials and the
+API reference.
+
 ## Installation
 
 sciax needs Python 3.12 or newer.
@@ -123,6 +126,9 @@ pip install -e .
 pip install --group dev         # Ruff and Pyright, needs pip 25.1 or newer
 ruff check .
 pyright
+
+pip install --group docs        # Sphinx and the tools for the documentation
+sphinx-build -W docs docs/_build/html
 ```
 
 ## License

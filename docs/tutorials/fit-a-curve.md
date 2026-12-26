@@ -117,7 +117,7 @@ for step in range(300):
     for p, g in zip(params, grad(times, measured)):
         p -= 0.3 * g
 
-print(f"a = {float(a):.3f}, b = {float(b):.3f}")
+print(f"a = {a:.3f}, b = {b:.3f}")
 ```
 
 That is close to 2.5 and 0.7. The small difference comes from the noise in the
@@ -164,3 +164,5 @@ Every fit in sciax has these four steps:
 unknown number `c` to the model, so that $u(x) = a\,e^{-b x} + c$. Then add 1 to all
 the measurements and see if you find it. You need times up to about 8, because the
 curve has to level off before the data can tell `b` and `c` apart.
+
+Next, [](neural-network.md) fits something that has no formula.

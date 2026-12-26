@@ -14,7 +14,9 @@ The solution `u` can contain a neural network, and `k` can be an unknown constan
 Both are fitted in the same way.
 
 - **New to sciax?** Read [](getting-started.md), which takes a few minutes.
-- **Want to fit something to data?** Follow [](tutorials/fit-a-curve.md).
+- **Want to build something?** Follow the tutorials, starting with
+  [](tutorials/fit-a-curve.md).
+- **Getting strange results?** Check the [](common-mistakes.md).
 - **Looking for a function?** See the [](api.md).
 
 :::{note}
@@ -33,11 +35,15 @@ getting-started
 :caption: Tutorials
 
 tutorials/fit-a-curve
+tutorials/neural-network
+tutorials/heat-equation
+tutorials/unknown-constant
 ```
 
 ```{toctree}
 :hidden:
 :caption: Reference
 
+common-mistakes
 api
 ```

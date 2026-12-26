@@ -15,6 +15,8 @@ exclude_patterns = ["_build"]
 
 html_theme = "sphinx_book_theme"
 html_title = "sciax"
+html_static_path = ["_static"]
+html_css_files = ["custom.css"]
 html_theme_options = {
     "repository_url": "https://github.com/abhasdeva/sciax",
     "use_repository_button": True,
@@ -24,6 +26,8 @@ html_theme_options = {
 # Run the code in every page, and stop if any of it fails.
 nb_execution_mode = "force"
 nb_execution_raise_on_error = True
+nb_execution_timeout = 120  # seconds for each cell
+nb_merge_streams = True  # show printed lines together in one box
 myst_enable_extensions = ["colon_fence", "dollarmath"]
 
 # Docstrings use single backticks for code and describe types in words.

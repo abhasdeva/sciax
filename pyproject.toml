@@ -21,6 +21,7 @@ requires-python = ">=3.12"
 dependencies = ["jax>=0.9.2"]
 
 [project.urls]
+Documentation = "https://abhasdeva.github.io/sciax/"
 Repository = "https://github.com/abhasdeva/sciax"
 
 [dependency-groups]

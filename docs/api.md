@@ -4,8 +4,8 @@ Everything on this page is imported from `sciax`, except for the functions for n
 networks, which are in `sciax.nn`.
 
 An expression that contains arguments is a **function**, and you can call it. Any
-other expression is an **array**. It has a value, which you can read with `.value` or
-turn into a number with `float`.
+other expression is an **array**, which has a value. You can print it, loop over it, or
+turn it into a plain number with `float`. `.value` gives the value as a JAX array.
 
 ## Building expressions
 
