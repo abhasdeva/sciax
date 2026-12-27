@@ -2,3 +2,11 @@
 div.cell_output pre {
   white-space: pre-wrap;
 }
+
+/* In dark mode, invert plots so that they blend in with the page. Rotating the hue
+   brings back the original colors of lines. Add the tag keep-colors to a code cell if
+   its plot has a color map, which would look different. */
+html[data-theme="dark"] div.cell:not(.tag_keep-colors) div.cell_output img {
+  background: none !important;
+  filter: invert(0.93) hue-rotate(180deg) !important;
+}

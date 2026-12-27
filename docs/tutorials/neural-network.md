@@ -140,6 +140,8 @@ To see what the network has learned, evaluate it on a fine grid. The colors show
 output of the network, and the black line is where it changes its mind:
 
 ```{code-cell}
+:tags: [keep-colors]
+
 size = 101
 axis = [-1 + 2 * i / (size - 1) for i in range(size)]
 grid = [[a, b] for b in axis for a in axis]
