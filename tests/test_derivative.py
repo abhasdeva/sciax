@@ -175,6 +175,18 @@ def test_data_of_whole_numbers():
     assert_allclose(result, [2, 4, 6])
 
 
+@pytest.mark.parametrize("number", [3.0, 3])
+def test_replace_an_input_of_a_derivative_with_a_number(number):
+    """A plain number can replace the input that a function was differentiated by.
+
+    This used to crash, because Python numbers were treated like arrays. The derivative
+    of mean((X - Y)**2) with respect to a single number Y is -2 * mean(X - Y).
+    """
+    X, Y = argument(0), argument(1)
+    slope = derivative(mean((X - Y) ** 2), Y)
+    assert_allclose(slope(X, number)([1.0, 2.0]), 3)
+
+
 def test_unused_argument_gives_zero():
     """An input that isn't in the formula has the derivative zero."""
     x, t = argument(0, shape=()), argument(1, shape=())
