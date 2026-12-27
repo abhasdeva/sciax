@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/_static/logo-dark.svg">
+  <img src="docs/_static/logo-light.svg" alt="The sciax logo: the name written as a function call, scia(x)" width="300">
+</picture>
+
 # sciax
 
 **Scientific computing with JAX that reads like math.**

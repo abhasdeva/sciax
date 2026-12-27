@@ -17,7 +17,13 @@ html_theme = "sphinx_book_theme"
 html_title = "sciax"
 html_static_path = ["_static"]
 html_css_files = ["custom.css"]
+html_favicon = "_static/icon.svg"
 html_theme_options = {
+    "logo": {
+        "image_light": "_static/logo-light.svg",
+        "image_dark": "_static/logo-dark.svg",
+        "alt_text": "sciax",
+    },
     "repository_url": "https://github.com/abhasdeva/sciax",
     "use_repository_button": True,
     "navbar_persistent": [],  # the sidebar already has a search box
