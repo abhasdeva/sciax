@@ -1,0 +1,263 @@
+"""Building expressions, and calling, combining, and printing them."""
+
+import jax
+import jax.numpy as jnp
+import numpy as np
+import pytest
+from numpy.testing import assert_allclose
+
+from sciax import Expr, argument, array, cos, exp, mean, sin
+
+
+def make_function():
+    """Return u(x, t) = x*t + sin(x) and its two inputs, each a single number."""
+    x, t = argument(0, shape=()), argument(1, shape=())
+    return x * t + sin(x), x, t
+
+
+# Calling
+
+
+def test_call_with_numbers():
+    """A function gives the value of its formula."""
+    u, _, _ = make_function()
+    assert_allclose(u(3.0, 5.0), 15 + np.sin(3), rtol=1e-6)
+
+
+def test_call_with_whole_numbers():
+    """Whole numbers give the same result as floating-point numbers."""
+    u, _, _ = make_function()
+    assert_allclose(u(3, 5), 15 + np.sin(3), rtol=1e-6)
+
+
+@pytest.mark.parametrize("convert", [list, np.array, jnp.array, array])
+def test_call_with_a_batch(convert):
+    """Lists and arrays are several points, and the function is computed at each one.
+
+    The result is always plain numbers, whatever type the data has.
+    """
+    u, _, _ = make_function()
+    xs, ts = np.array([1.0, 3.0]), np.array([2.0, 5.0])
+    result = u(convert(xs), convert(ts))
+    assert isinstance(result, jax.Array)
+    assert_allclose(result, xs * ts + np.sin(xs), rtol=1e-6)
+
+
+def test_batch_with_a_single_number():
+    """A single number is combined with every point of a batch."""
+    u, _, _ = make_function()
+    xs = np.array([1.0, 3.0])
+    assert_allclose(u(xs, 2.0), xs * 2 + np.sin(xs), rtol=1e-6)
+
+
+def test_batches_are_broadcast():
+    """Batches of shapes (4, 1) and (3,) combine to a 4x3 table, as in NumPy."""
+    x, t = argument(0, shape=()), argument(1, shape=())
+    result = (x * t)(np.ones((4, 1)), np.arange(3.0))
+    assert_allclose(result, np.tile(np.arange(3.0), (4, 1)))
+
+
+def test_wrong_number_of_values():
+    """Passing more values than the function has inputs gives an error."""
+    with pytest.raises(TypeError, match="expected 1 values, got 2"):
+        argument(shape=2)(1.0, 2.0)
+
+
+def test_skipped_position_still_takes_a_value():
+    """A function that only contains the second input still takes two values.
+
+    The first one is ignored, so it can be None.
+    """
+    t = argument(1, shape=())
+    assert_allclose((t**2)(None, 3.0), 9)
+    with pytest.raises(TypeError, match="expected 2 values, got 1"):
+        (t**2)(3.0)
+
+
+# Replacing inputs with functions
+
+
+def test_replace_the_second_input():
+    """`u(x, 0.0)` is a new function of the first input only."""
+    u, x, _ = make_function()
+    assert_allclose(u(x, 0.0)(3.0), np.sin(3), rtol=1e-6)
+
+
+def test_replace_the_first_input():
+    """A new input with position 0 turns the second input into the only one."""
+    u, _, _ = make_function()
+    assert_allclose(u(2.0, argument(shape=()))(5.0), 10 + np.sin(2), rtol=1e-6)
+
+
+def test_swap_inputs():
+    """Both inputs are replaced at the same time, so they can be swapped."""
+    u, x, t = make_function()
+    assert_allclose(u(t, x)(3.0, 5.0), 15 + np.sin(5), rtol=1e-6)
+
+
+def test_combine_separate_functions():
+    """Functions with their own inputs can be added if both get the same one."""
+    f, g = sin(argument(shape=())), cos(argument(shape=()))
+    x = argument(shape=())
+    assert_allclose((f(x) + g(x))(1.0), np.sin(1) + np.cos(1), rtol=1e-6)
+
+
+def test_function_of_a_point_applied_to_a_dataset():
+    """`product(X)` applies a function of one point to every point of a dataset.
+
+    This is how models are used in losses. The products are 2 and 12, the targets 2 and
+    10, so the mean squared error is (0 + 4) / 2.
+    """
+    p = argument(shape=2)
+    product = p[0] * p[1]
+    X, Y = argument(0), argument(1)
+    loss = mean((product(X) - Y) ** 2)
+    data = np.array([[1.0, 2.0], [3.0, 4.0]])
+    assert_allclose(loss(data, np.array([2.0, 10.0])), 2)
+
+
+def test_replaced_value_must_be_one_point():
+    """A batch can't take the place of an input that stands for one number."""
+    u, x, _ = make_function()
+    with pytest.raises(TypeError, match="expected one point"):
+        u(x, np.array([1.0, 2.0]))(1.0)
+
+
+# Building
+
+
+@pytest.mark.parametrize("shape", [None, 2])
+def test_same_position_twice(shape):
+    """An expression can't contain two different inputs with the same position.
+
+    Without this check, writing `argument(0)` twice by mistake would give wrong results.
+    """
+    with pytest.raises(ValueError, match="same position"):
+        _ = argument(0, shape=shape)[0] + argument(0)
+
+
+def test_operators():
+    """Every operator gives the same result as in NumPy.
+
+    The order matters for operators such as `-` and `/`, so this includes numbers and
+    NumPy arrays on the left side.
+    """
+    a, b = np.array([1.0, 2.0]), np.array([4.0, 5.0])
+    s, t = array(a), array(b)
+    for result, expected in [
+        (s + t, a + b), (s - t, a - b), (s * t, a * b), (s / t, a / b),
+        (s**t, a**b), (s @ t, a @ b), (-s, -a),
+        (1 + s, 1 + a), (1 - s, 1 - a), (2 * s, 2 * a), (1 / s, 1 / a), (2**s, 2**a),
+        (a + t, a + b), (a @ t, a @ b),
+    ]:  # fmt: skip
+        assert_allclose(result.value, expected, rtol=1e-6)
+
+
+def test_own_operation():
+    """`Expr` turns any JAX function into an operation."""
+    x = argument(shape=())
+    g = Expr(lambda v: jnp.stack([v, v**2]), (x,))
+    assert_allclose((g[0] + exp(g[1]))(2.0), 2 + np.exp(4), rtol=1e-6)
+
+
+def test_own_operation_must_be_a_function():
+    """`Expr` rejects an operation that can't be called."""
+    with pytest.raises(TypeError, match="callable"):
+        Expr(5)  # pyright: ignore[reportArgumentType]
+
+
+def test_shared_parts_are_computed_once():
+    """A part that is used several times is computed only once.
+
+    Here every step uses the previous result twice. Computing both separately would take
+    2**60 steps, and the test would never finish.
+    """
+    x = argument(shape=())
+    total = x
+    for _ in range(60):
+        total = total + total
+    assert_allclose(total(1.0), 2.0**60)
+
+
+# Comparing
+
+
+def test_equal_formulas():
+    """Equal formulas of the same input are equal."""
+    x = argument(shape=())
+    assert sin(x) == sin(x)
+    assert sin(x) != cos(x)
+
+
+def test_every_input_is_different():
+    """Two inputs are never equal, even with the same position and shape."""
+    assert argument() != argument()
+
+
+def test_compare_with_something_else():
+    """An expression is not equal to a number, even if it has the same value."""
+    assert array(1.0) != 1.0
+
+
+# Looping
+
+
+def test_functions_are_not_iterable():
+    """Looping over a function gives an error.
+
+    Python would otherwise ask for f[0], f[1], ... and never stop.
+    """
+    with pytest.raises(TypeError, match="not iterable"):
+        iter(sin(argument()))
+
+
+def test_unpacked_items_follow_the_array():
+    """Unpacking an array gives expressions that use its current value."""
+    k = array([10.0, 20.0, 30.0])
+    a, _, c = k
+    f = a * argument(shape=()) + c
+    k.value = [1.0, 2.0, 3.0]
+    assert_allclose(f(5.0), 8)
+
+
+def test_loop_over_a_matrix():
+    """Looping over a matrix gives its rows."""
+    rows = list(array([[1.0, 2.0], [3.0, 4.0]]))
+    assert_allclose([row.value for row in rows], [[1, 2], [3, 4]])
+
+
+def test_loop_over_a_single_number():
+    """A single number has no items, so looping over it gives an error."""
+    with pytest.raises(TypeError):
+        iter(array(1.0))
+
+
+# Showing and converting values
+
+
+def test_print():
+    """`print` shows only the value, and `repr` also names the type."""
+    k = array([10.0, 20.0])
+    assert str(k) == "[10. 20.]"
+    assert repr(k) == "array([10. 20.])"
+
+
+def test_format():
+    """A single number can be formatted like a Python number."""
+    assert f"{array(2.5):.2f}" == "2.50"
+
+
+def test_convert_to_other_types():
+    """`float` and NumPy accept arrays directly."""
+    assert float(array(2.5)) == 2.5
+    assert_allclose(np.asarray(array([1.0, 2.0]) * 2), [2, 4])
+
+
+def test_add_to_an_expression():
+    """`loss += 1` is allowed for a computed expression, and makes a new one.
+
+    For arrays, the same line is an error, because it looks as if it changed the array.
+    """
+    loss = array(3.0) ** 2
+    loss += 1.0
+    assert_allclose(loss.value, 10)

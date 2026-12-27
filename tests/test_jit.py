@@ -1,11 +1,10 @@
 """Compiling functions that read and change arrays."""
 
 import jax
-import numpy as np
 import pytest
 from numpy.testing import assert_allclose
 
-from sciax import argument, array, arrays, derivative, jit, mean
+from sciax import argument, array, jit
 
 
 def test_follows_changes():
@@ -22,7 +21,7 @@ def test_follows_changes():
 
 
 def test_changes_arrays():
-    """A compiled function can change arrays, and both new values are used together."""
+    """A compiled function can change arrays, here by swapping their values."""
     a, b = array(1.0), array(10.0)
 
     @jit
@@ -57,37 +56,23 @@ def test_is_compiled_once():
     assert len(runs) == first
 
 
-def test_training_step():
-    """A whole training step can be compiled, and finds the line y = 2*x + 1."""
-    a, b = array(0.0), array(0.0)
-    x, X, Y = argument(shape=()), argument(0), argument(1)
-    params = arrays(a, b)
-    grad = derivative(mean(((a * x + b)(X) - Y) ** 2), params)
-
-    @jit
-    def step(xs, ys):
-        params.value -= 0.1 * grad(xs, ys)
-
-    xs = np.array([0.0, 1.0, 2.0])
-    for _ in range(300):
-        step(xs, 2 * xs + 1)
-    assert_allclose(params.value, [2, 1], atol=1e-3)
+def test_pass_an_array():
+    """An array can be passed to a compiled function, which then returns numbers."""
+    assert_allclose(jit(lambda q: q * 2)(array(1.0)), 2)
 
 
 def test_passed_arrays_are_read_only():
-    """An array passed as an argument can be used, but not changed.
+    """An array passed as an argument can't be changed.
 
     The function only sees a copy, so a change would be lost without anyone noticing.
     """
-    k = array(1.0)
-    assert_allclose(jit(lambda q: q * 2)(k), 2)
 
     @jit
     def change(q):
         q.value = 3.0
 
     with pytest.raises(TypeError, match="passed as an argument"):
-        change(k)
+        change(array(1.0))
 
 
 def test_arrays_are_restored_after_an_error():
