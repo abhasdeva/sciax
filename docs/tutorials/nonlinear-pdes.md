@@ -6,8 +6,8 @@ kernelspec:
 
 # Nonlinear PDEs
 
-A nonlinear equation is written in sciax in the same way as a linear one. Its solution can
-be harder to approximate, because it may contain steep fronts. This tutorial covers
+A nonlinear equation is written in sciax in the same way as a linear one. Its solution
+can be harder to approximate, because it may contain steep fronts. This tutorial covers
 
 - nonlinear terms in an equation,
 - new training points in every step,
@@ -25,9 +25,9 @@ $$
 
 The domain extends from $x = -1$ to $x = 1$, with $u = 0$ at both ends. The initial
 velocity is $-\sin(\pi x)$, and the viscosity is $\nu = 0.01 / \pi$. The term
-$u\,\partial u / \partial x$ moves both halves of the wave towards the middle, where they
-form a steep front. With these values, the equation is a common test for PINNs, used in
-one of the [first papers](https://arxiv.org/abs/1711.10561) on them.
+$u\,\partial u / \partial x$ moves both halves of the wave towards the middle, where
+they form a steep front. With these values, the equation is a common test for PINNs,
+used in one of the [first papers](https://arxiv.org/abs/1711.10561) on them.
 
 ## Nonlinear terms
 
@@ -89,8 +89,8 @@ for _ in range(2000):
 
 `grad` is compiled only once, because the number of points stays the same.
 
-The exact solution is known as an integral, the Cole–Hopf formula, which is evaluated here
-with NumPy. The error is the relative difference between both solutions on a grid:
+The exact solution is known as an integral, the Cole–Hopf formula, which is evaluated
+here with NumPy. The error is the relative difference between both solutions on a grid:
 
 ```{code-cell}
 :tags: [hide-input]
@@ -123,9 +123,9 @@ Adam improve it only slowly.
 
 ## Points where the residual is large
 
-Most random points lie where the solution is smooth and the residual is already small. The
-training is more efficient with more points at the front. `choose_points` evaluates the
-residual at many random points, and keeps 2000 of them. The probability of a point
+Most random points lie where the solution is smooth and the residual is already small.
+The training is more efficient with more points at the front. `choose_points` evaluates
+the residual at many random points, and keeps 2000 of them. The probability of a point
 increases with the size of its residual:
 
 ```{code-cell}
@@ -212,5 +212,8 @@ plt.tight_layout()
 plt.show()
 ```
 
-**Exercise:** repeat the training with the viscosity $\nu = 0.1 / \pi$. The front is then
-wider, and the error after Adam is much smaller.
+**Exercise:** repeat the training with the viscosity $\nu = 0.1 / \pi$. The front is
+then wider, and the error after Adam is much smaller.
+
+[](operator-learning.md) covers networks that solve an equation for many functions at
+once.

@@ -1,0 +1,187 @@
+---
+file_format: mystnb
+kernelspec:
+  name: python3
+---
+
+# Operator learning
+
+An operator maps a function to another function. The network in this tutorial learns an
+operator, and can then be applied to new functions without further training. This
+tutorial covers
+
+- functions as the input of a network,
+- networks with several inputs,
+- data that combines every function with every point,
+- training with an equation instead of known solutions.
+
+## Example problem
+
+The operator $G$ maps a function $f$ to its integral:
+
+$$
+G(f)(x) = \int_0^x f(s)\,ds
+$$
+
+It is the solution of a differential equation, which is used for the training:
+
+$$
+\frac{\partial}{\partial x} G(f)(x) = f(x), \qquad G(f)(0) = 0
+$$
+
+## Functions as inputs
+
+A network needs a fixed number of inputs. A function is therefore represented by its
+values at fixed points, the sensors. Here, these are 50 points between 0 and 1. The
+training data consists of 200 random sums of waves:
+
+```{code-cell}
+from math import pi
+
+import matplotlib.pyplot as plt
+import numpy as np
+
+from sciax import adam, argument, arrays, jit, mean, nn, sum, tanh
+from sciax import derivative as D
+
+rng = np.random.default_rng(0)
+sensors = np.linspace(0, 1, 50)
+
+
+def random_functions(count):
+    total = np.zeros((count, 50))
+    for k in range(5):
+        size = rng.normal(size=(count, 1)) / (1 + k)
+        shift = 2 * pi * rng.random((count, 1))
+        total += size * np.cos(k * pi * sensors + shift)
+    return total
+
+
+functions = random_functions(200)
+
+plt.plot(sensors, functions[:5].T)
+plt.xlabel("x")
+plt.ylabel("f(x)")
+plt.show()
+```
+
+## Networks with several inputs
+
+A DeepONet consists of two networks. The *branch* depends on the function, and the
+*trunk* on the point. The output is the sum of the products of their values, and the
+factor $x$ ensures that $G(f)(0) = 0$:
+
+$$
+G(f)(x) = x \sum_{i=1}^{40} \mathrm{branch}_i(f)\;\mathrm{trunk}_i(x)
+$$
+
+The function and the point are two arguments with different shapes:
+
+```{code-cell}
+f = argument(0, shape=50)
+x = argument(1, shape=1)
+
+branch = nn.linear(tanh(nn.linear(f, 40)), 40)
+trunk = tanh(nn.linear(tanh(nn.linear(x, 40)), 40))
+G = x[0] * sum(branch * trunk)
+
+nn.init(G, seed=0)
+```
+
+`x` has the shape 1 instead of `()`, because `nn.linear` needs an array as its input.
+`x[0]` is the number itself.
+
+## Every function with every point
+
+`G` is a function of one $f$ and one $x$. With one function and all 50 points, it gives
+50 values:
+
+```{code-cell}
+points = sensors[:, None]
+
+print(functions[0].shape, points.shape)
+print(G(functions[0], points).shape)
+```
+
+For the training, each of the 200 functions is combined with each of the 50 points. An
+additional axis of length 1 arranges the functions as the rows of a table, and the
+points become its columns, by the same rules as in NumPy:
+
+```{code-cell}
+rows = functions[:, None, :]
+
+print(rows.shape, points.shape)
+print(G(rows, points).shape)
+```
+
+Without the additional axis, 200 functions and 50 points would not fit together. In a
+table, sciax evaluates the branch once for each function and the trunk once for each
+point, and not for each of the 10,000 combinations.
+
+## An equation as the loss
+
+The loss is the mean squared residual of the equation, as in [](pinns.md). It contains
+the functions, but not their integrals. The points are the sensors, where the values of
+$f$ are known:
+
+```{code-cell}
+F = argument(0)
+P = argument(1)
+values = argument(2)
+
+loss = mean((D(G, x[0])(F, P) - values) ** 2)
+```
+
+The derivative is taken with respect to `x[0]`, while the function `f` is fixed. The
+training loop has the same form as in the previous tutorials:
+
+```{code-cell}
+params = arrays(G)
+grad = jit(D(loss, wrt=params))
+direction = adam(params)
+
+for n in range(3001):
+    if n % 1000 == 0:
+        print(f"Step {n:4d}: loss {loss(rows, points, functions):.6f}")
+    params.value -= 0.003 * direction(grad(rows, points, functions))
+```
+
+If the integrals are known, for example from measurements or simulations, they can be
+used instead. The loss is then `mean((G(F, P) - values) ** 2)`, with the integrals as
+`values`.
+
+## Application to new functions
+
+The network has learned the operator, not the solution for a single function. The
+following functions are not part of the training data, and their integrals are known.
+The dashed lines are the exact integrals:
+
+```{code-cell}
+examples = {
+    "sin(πx)": (np.sin(pi * sensors), (1 - np.cos(pi * sensors)) / pi),
+    "x²": (sensors**2, sensors**3 / 3),
+    "exp(−x)": (np.exp(-sensors), 1 - np.exp(-sensors)),
+}
+
+for name, (new_function, integral) in examples.items():
+    output = G(new_function, points)
+    error = np.linalg.norm(output - integral) / np.linalg.norm(integral)
+    print(f"{name:8s} error {error:.1%}")
+    plt.plot(sensors, output, label=name)
+    plt.plot(sensors, integral, "k--", linewidth=1)
+
+plt.xlabel("x")
+plt.ylabel("integral from 0 to x")
+plt.legend()
+plt.show()
+```
+
+Each evaluation takes a single call and no training. The accuracy depends on the
+training data: functions that differ strongly from it, for example because they change
+faster, have larger errors.
+
+DeepONets were introduced by [Lu et al.](https://arxiv.org/abs/1910.03193), and their
+training with an equation by [Wang et al.](https://arxiv.org/abs/2103.10974)
+
+**Exercise:** learn the solution of $u' + u = f$ with $u(0) = 0$, by adding `G(F, P)` to
+the derivative in the loss. For $f = 1$, the exact solution is $1 - e^{-x}$.

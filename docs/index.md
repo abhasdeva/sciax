@@ -17,8 +17,9 @@ are fitted in the same way.
 - The tutorials cover [regression](tutorials/regression.md),
   [classification](tutorials/classification.md),
   [physics-informed neural networks](tutorials/pinns.md),
-  [inverse problems](tutorials/inverse-problems.md), and
-  [nonlinear PDEs](tutorials/nonlinear-pdes.md).
+  [inverse problems](tutorials/inverse-problems.md),
+  [nonlinear PDEs](tutorials/nonlinear-pdes.md), and
+  [operator learning](tutorials/operator-learning.md).
 - [](common-mistakes.md) lists errors that lead to wrong results without a message.
 - The [](api.md) describes all functions.
 
@@ -42,6 +43,7 @@ tutorials/classification
 PINNs <tutorials/pinns>
 tutorials/inverse-problems
 tutorials/nonlinear-pdes
+tutorials/operator-learning
 ```
 
 ```{toctree}
