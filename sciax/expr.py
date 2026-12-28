@@ -237,11 +237,18 @@ class Function(Expr):
             def at_point(*values: jax.Array) -> Any:
                 return self._evaluate({**known, **dict(zip(shapes, values))})
 
-            for _ in batch:
-                at_point = jax.vmap(at_point)
-            return at_point(
-                *(jnp.broadcast_to(known[v], batch + s) for v, s in shapes.items())
-            )
+            # Go through one batch axis at a time. A value that stays the same along it is
+            # held fixed instead of copied, so that everything that depends only on such
+            # values is computed once, as in a table of all x and all t.
+            points = [
+                known[v][(None,) * (len(batch) + len(s) - known[v].ndim)]
+                for v, s in shapes.items()
+            ]
+            for axis in reversed(range(len(batch))):
+                fixed = [p.shape[axis] != batch[axis] for p in points]
+                points = [p.squeeze(axis) if f else p for p, f in zip(points, fixed)]
+                at_point = jax.vmap(at_point, [None if f else 0 for f in fixed])
+            return at_point(*points)
 
         if is_function:
             return Expr(evaluate, (*inputs.values(), *leaves))

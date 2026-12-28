@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 from numpy.testing import assert_allclose
 
-from sciax import Expr, argument, array, cos, exp, mean, sin
+from sciax import Expr, argument, array, cos, derivative, exp, mean, sin
 
 
 def make_function():
@@ -55,6 +55,60 @@ def test_batches_are_broadcast():
     x, t = argument(0, shape=()), argument(1, shape=())
     result = (x * t)(np.ones((4, 1)), np.arange(3.0))
     assert_allclose(result, np.tile(np.arange(3.0), (4, 1)))
+
+
+@pytest.mark.parametrize(
+    "shapes",
+    [
+        [(3,), (3,), (3,)],  # matching values
+        [(4, 1), (3,), ()],  # a table, and one number for all of it
+        [(2, 1, 1), (4, 1), (3,)],  # a table with three axes
+        [(2, 1, 3), (1, 4, 1), (2, 4, 3)],  # partly the same along every axis
+        [(1,), (1, 1), (1,)],  # only one value along every axis
+        [(0, 1), (3,), (1, 3)],  # no values at all
+    ],
+)
+def test_batches_of_different_shapes(shapes):
+    """Batches are combined by the same rules as in NumPy, also for derivatives.
+
+    The values differ, so that mixing up two axes would change the result.
+    """
+    x, y, z = (argument(i, shape=()) for i in range(3))
+    values = [np.random.default_rng(i).normal(size=s) for i, s in enumerate(shapes)]
+    a, b, c = values
+    f = sin(x) * y + z
+    # Adding all inputs gives the results of NumPy their full shape.
+    zero = 0 * (a + b + c)
+    assert_allclose(f(*values), np.sin(a) * b + c, atol=1e-6)
+    assert_allclose(derivative(f, x)(*values), np.cos(a) * b + zero, atol=1e-6)
+    assert_allclose(derivative(f, y)(*values), np.sin(a) + zero, atol=1e-6)
+
+
+def test_table_of_points():
+    """Points with several numbers can be combined with other inputs in a table."""
+    x, p = argument(0, shape=()), argument(1, shape=2)
+    a, b = np.array([[1.0], [2.0], [3.0]]), np.array([[1.0, 5.0], [2.0, 7.0]])
+    expected = a * (b[:, 0] - b[:, 1])
+    assert_allclose((x * (p[0] - p[1]))(a, b), expected)
+
+
+def test_nothing_is_repeated_in_a_table():
+    """In a table of all x and all t, what depends only on x is computed once for each x.
+
+    A custom operation records the values it is applied to. With a network in its place,
+    computing it again for every t would make functions of several inputs slow.
+    """
+    seen = []
+
+    def record(value):
+        jax.debug.callback(lambda v: seen.append(float(v)), value)
+        return value
+
+    x, t = argument(0, shape=()), argument(1, shape=())
+    result = (Expr(record, (x,)) * t)(np.array([[1.0], [2.0]]), np.arange(5.0))
+    jax.effects_barrier()
+    assert_allclose(result, np.outer([1, 2], np.arange(5)))
+    assert sorted(seen) == [1, 2]
 
 
 def test_wrong_number_of_values():
