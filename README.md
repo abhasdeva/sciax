@@ -40,7 +40,7 @@ which determines the weights of the network and `k` together.
 - Functions, gradients, and training steps can be compiled with JAX.
 
 > **Early version.** sciax is an experiment, and its API will change. It has one
-> layer type and one optimizer, and it has only been tried on small problems on a CPU.
+> layer type and two optimizers, and it has only been tried on small problems on a CPU.
 
 **[Read the documentation](https://abhasdeva.github.io/sciax/)** for tutorials and the
 API reference.

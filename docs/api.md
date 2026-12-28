@@ -22,6 +22,7 @@ set for arrays created with `array`, with `arrays`, or by a layer.
 .. autofunction:: sciax.derivative
 .. autofunction:: sciax.jit
 .. autofunction:: sciax.adam
+.. autofunction:: sciax.ssbroyden
 ```
 
 ## Math functions

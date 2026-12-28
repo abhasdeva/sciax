@@ -38,6 +38,7 @@ from .math import (
     tan,
     tanh,
 )
+from .ssbroyden import ssbroyden
 
 __all__ = [
     "Expr",
@@ -76,6 +77,7 @@ __all__ = [
     "sin",
     "sinh",
     "sqrt",
+    "ssbroyden",
     "sum",
     "tan",
     "tanh",

@@ -16,8 +16,9 @@ are fitted in the same way.
 - [](getting-started.md) introduces functions and derivatives.
 - The tutorials cover [regression](tutorials/regression.md),
   [classification](tutorials/classification.md),
-  [physics-informed neural networks](tutorials/pinns.md), and
-  [inverse problems](tutorials/inverse-problems.md).
+  [physics-informed neural networks](tutorials/pinns.md),
+  [inverse problems](tutorials/inverse-problems.md), and
+  [nonlinear PDEs](tutorials/nonlinear-pdes.md).
 - [](common-mistakes.md) lists errors that lead to wrong results without a message.
 - The [](api.md) describes all functions.
 
@@ -40,6 +41,7 @@ tutorials/regression
 tutorials/classification
 PINNs <tutorials/pinns>
 tutorials/inverse-problems
+tutorials/nonlinear-pdes
 ```
 
 ```{toctree}

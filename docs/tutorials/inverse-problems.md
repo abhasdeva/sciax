@@ -152,3 +152,5 @@ print(u([0.5, 0.5]), exact([0.5, 0.5]))
 
 **Exercise:** examine how the estimate of `k` changes with only 10 measurements, or with
 5 times as much noise.
+
+[](nonlinear-pdes.md) covers an equation for which Adam alone is not accurate enough.
