@@ -83,7 +83,7 @@ def random_points(count):
 grad = jit(D(loss, wrt=params))
 direction = adam(params)
 
-for _ in range(1000):
+for _ in range(2000):
     params.value -= 0.002 * direction(grad(random_points(2000)))
 ```
 
