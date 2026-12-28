@@ -2,22 +2,24 @@
 
 **Scientific computing with JAX that reads like math.**
 
-Write neural networks and differential equations in Python the way you would write
-them on paper. For example, this is the heat equation $u_t = k\,u_{xx}$ with
-everything moved to one side:
+sciax expresses neural networks and differential equations in Python in a form close to
+their mathematical notation. The residual of the heat equation $u_t = k\,u_{xx}$, for
+example, is
 
 ```python
 residual = D(u, t) - k * D(D(u, x), x)
 ```
 
-The solution `u` can contain a neural network, and `k` can be an unknown constant.
-Both are fitted in the same way.
+The solution `u` can contain a neural network, and `k` can be an unknown constant. Both
+are fitted in the same way.
 
-- **New to sciax?** Read [](getting-started.md), which takes a few minutes.
-- **Want to build something?** Follow the tutorials, starting with
-  [](tutorials/fit-a-curve.md).
-- **Getting strange results?** Check the [](common-mistakes.md).
-- **Looking for a function?** See the [](api.md).
+- [](getting-started.md) introduces functions and derivatives.
+- The tutorials cover [regression](tutorials/regression.md),
+  [classification](tutorials/classification.md),
+  [physics-informed neural networks](tutorials/pinns.md), and
+  [inverse problems](tutorials/inverse-problems.md).
+- [](common-mistakes.md) lists errors that lead to wrong results without a message.
+- The [](api.md) describes all functions.
 
 :::{note}
 sciax is an early version, and its API will change. The code is on
@@ -34,10 +36,10 @@ getting-started
 :hidden:
 :caption: Tutorials
 
-tutorials/fit-a-curve
-tutorials/neural-network
-tutorials/heat-equation
-tutorials/unknown-constant
+tutorials/regression
+tutorials/classification
+PINNs <tutorials/pinns>
+tutorials/inverse-problems
 ```
 
 ```{toctree}

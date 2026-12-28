@@ -6,8 +6,8 @@ kernelspec:
 
 # Common mistakes
 
-Some mistakes give an error message. This page is mostly about the ones that don't,
-because sciax can't know that you meant something else.
+Most of the mistakes on this page give a wrong result and no error message, because the
+code is valid but has a different meaning than intended.
 
 ```{code-cell}
 :tags: [remove-cell]
@@ -19,8 +19,8 @@ from sciax import argument, array, arrays, cos, derivative, jit, mean, nn, sin
 
 ## Using `model` instead of `model(X)` in a loss
 
-`model` is a function of one point. If you subtract a whole dataset from it, each
-point is compared with **all** the targets:
+`model` is a function of one point. In `model - Y`, each point is compared with **all**
+targets:
 
 ```{code-cell}
 x = argument(shape=())
@@ -38,8 +38,8 @@ print("model:   ", wrong(inputs, targets))
 print("model(X):", right(inputs, targets))
 ```
 
-This model is perfect, so the loss should be 0. If a loss gives several numbers
-instead of one, this is the likely reason.
+The model fits the data exactly, so the loss should be 0. A loss that returns several
+numbers instead of one usually has this cause.
 
 ## An output of length 1 instead of a number
 
@@ -57,12 +57,12 @@ print("shape 1: ", (one_long(X) - Y)(points, targets).shape)
 print("shape (): ", (number(X) - Y)(points, targets).shape)
 ```
 
-Use `shape=()` for a network that gives a single number.
+A network with a single number as its output needs `shape=()`.
 
 ## Getting a matrix instead of slopes
 
-Without a shape, an argument is one whole array. Its derivative tells you how every
-output depends on every input, which is a matrix:
+Without a shape, an argument is one whole array. The derivative with respect to it
+contains the dependence of every output on every input, which is a matrix:
 
 ```{code-cell}
 whole = argument()
@@ -72,12 +72,12 @@ print(derivative(sin(whole), whole)([0.0, 1.0]))
 print(derivative(sin(number), number)([0.0, 1.0]))
 ```
 
-Use `shape=()` to get the slope at each point.
+With `shape=()`, the result is the slope at each point.
 
 ## Using `jax.jit` instead of sciax's `jit`
 
-`jax.jit` stores the values that the arrays have when it compiles the function, and
-never looks at them again:
+`jax.jit` uses the values that the arrays have when the function is compiled, and ignores
+later changes:
 
 ```{code-cell}
 k = array(1.0)
@@ -94,8 +94,7 @@ print("sciax.jit:", compiled_by_sciax(1.0))
 
 ## Fitting a constant by accident
 
-`arrays` joins every array in an expression, including those that you created for
-constants:
+`arrays` joins every array in an expression, including those that represent constants:
 
 ```{code-cell}
 gravity = array(9.81)
@@ -105,13 +104,13 @@ print(arrays(speed - gravity * x))
 print(arrays(speed - 9.81 * x))
 ```
 
-In the first case, training would change `gravity` too. Write constants as plain
-numbers, or name the arrays that you want to fit, as in `arrays(speed)`.
+In the first case, training would change `gravity` as well. Constants should be plain
+numbers. Alternatively, the arrays to be fitted can be named, as in `arrays(speed)`.
 
 ## Changing an array without `.value`
 
-`a = array(1.0)` creates a variable, and `a.value` is the number it holds right now. To
-change it, set its value. Every expression that contains the variable follows:
+`a = array(1.0)` creates a variable, and `a.value` is its current value. Setting the value
+changes every expression that contains the variable:
 
 ```{code-cell}
 a = array(1.0)
@@ -121,9 +120,8 @@ a.value -= 0.5
 print(f(1.0))
 ```
 
-`a = a - 0.5` does something else. It makes a new expression, and the name `a` now
-refers to that one. Python does this without telling sciax, so `f` still uses the old
-variable:
+`a = a - 0.5` has a different effect. It creates a new expression and assigns it to the
+name `a`. The variable itself does not change, and `f` still refers to it:
 
 ```{code-cell}
 a = array(1.0)
@@ -134,10 +132,10 @@ print("a:   ", a)
 print("f(1):", f(1.0))
 ```
 
-`a -= 0.5` would have the same effect, so sciax gives an error for it.
+`a -= 0.5` would have the same effect, so sciax raises an error for it.
 
-Only variables can be changed. Everything that you calculate from them is an
-expression, even a single item:
+Only variables can be changed. Everything computed from them is an expression, including
+single items:
 
 ```{code-cell}
 prices = array([10.0, 20.0, 30.0])
@@ -151,8 +149,8 @@ print("prices:", prices)
 print("total: ", total)
 ```
 
-`first` looks right, but the prices are the same as before. Change the variable
-itself, and the total follows:
+`first` has the expected value, but the prices are unchanged. Setting the value of the
+variable changes the total as well:
 
 ```{code-cell}
 prices.value = [5.0, 20.0, 30.0]
@@ -161,7 +159,7 @@ print("total: ", total)
 
 ## Using the same position twice
 
-Every input of a function needs its own position. This mistake does give an error:
+Every argument of a function needs its own position. This mistake raises an error:
 
 ```{code-cell}
 try:
@@ -170,8 +168,8 @@ except ValueError as error:
     print(error)
 ```
 
-You can see the same message if you combine two functions that were written
-separately. Call both with the same input first:
+The same error occurs when two separately defined functions are combined. Calling both
+with the same argument first avoids it:
 
 ```{code-cell}
 f = sin(argument(shape=()))

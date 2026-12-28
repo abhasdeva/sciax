@@ -7,9 +7,9 @@
 
 **Scientific computing with JAX that reads like math.**
 
-Write neural networks and differential equations in Python the way you would
-write them on paper. sciax is a small symbolic library built on
-[JAX](https://github.com/jax-ml/jax).
+sciax is a small symbolic library built on [JAX](https://github.com/jax-ml/jax). It
+expresses neural networks and differential equations in Python in a form close to their
+mathematical notation.
 
 ```python
 from math import pi
@@ -29,14 +29,14 @@ k = array(0.0)
 residual = D(u, t) - k * D(D(u, x), x)
 ```
 
-The last line is the heat equation, ∂u/∂t = k ∂²u/∂x², with everything moved to one
-side. Its solution `u` contains a neural network. Training makes `residual` small
-and fits `u` to measurements, which finds the network's weights and `k` together.
+The last line is the residual of the heat equation, ∂u/∂t = k ∂²u/∂x². Its solution `u`
+contains a neural network. Training minimizes the residual and fits `u` to measurements,
+which determines the weights of the network and `k` together.
 
-- Models, losses, and derivatives are all functions that you can call, combine,
-  and differentiate again.
-- Networks need no classes, and there are no parameters to pass around. When you
-  update a weight, every expression that contains it uses the new value.
+- Models, losses, and derivatives are functions that can be called, combined, and
+  differentiated again.
+- Networks need no classes, and there are no parameters to pass around. Every expression
+  that contains a weight uses its current value.
 - Functions, gradients, and training steps can be compiled with JAX.
 
 > **Early version.** sciax is an experiment, and its API will change. It has one
@@ -47,7 +47,7 @@ API reference.
 
 ## Installation
 
-sciax needs Python 3.12 or newer.
+sciax requires Python 3.12 or newer.
 
 ```bash
 pip install git+https://github.com/abhasdeva/sciax.git
@@ -55,7 +55,7 @@ pip install git+https://github.com/abhasdeva/sciax.git
 
 ## Functions and derivatives
 
-Create the inputs of a function with `argument`, and build expressions from them:
+The inputs of a function are created with `argument`, and expressions are built from them:
 
 ```python
 from sciax import argument, derivative, sin
@@ -104,8 +104,8 @@ model([0.0, 1.0])               # close to 1
 
 ## Examples
 
-Install sciax, clone the repository, and run them with, for example,
-`python examples/network.py`:
+The examples are part of the repository and run with, for example,
+`python examples/network.py`, once sciax is installed:
 
 - [basics.py](examples/basics.py): functions, derivatives, and fitting a curve
 - [network.py](examples/network.py): the network above

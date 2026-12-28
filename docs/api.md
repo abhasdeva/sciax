@@ -1,12 +1,12 @@
 # API reference
 
-Everything on this page is imported from `sciax`, except for the functions for neural
-networks, which are in `sciax.nn`.
+All functions are imported from `sciax`, except for those for neural networks, which are
+in `sciax.nn`.
 
-An expression that contains arguments is a **function**, and you can call it. Any
-other expression is an **array**, which has a value. You can print it, loop over it, or
-turn it into a plain number with `float`. `.value` gives the value as a JAX array. For
-arrays made with `array` or `arrays` or by a layer, setting `.value` changes them.
+An expression that contains arguments is a **function** and can be called. Any other
+expression is an **array** and has a value. Arrays can be printed, iterated over, and
+converted to a number with `float`. `.value` returns the value as a JAX array. It can be
+set for arrays created with `array`, with `arrays`, or by a layer.
 
 ## Building expressions
 
@@ -44,7 +44,7 @@ product.
 
 :::{note}
 `abs`, `round`, and `sum` have the same names as functions that are built into Python.
-If you import them, they replace the built-in ones in that file.
+Importing them replaces the built-in functions in that file.
 :::
 
 ## Neural networks
@@ -57,7 +57,7 @@ If you import them, they replace the built-in ones in that file.
 .. autofunction:: sciax.nn.log_softmax
 ```
 
-## Your own operations
+## Custom operations
 
 ```{eval-rst}
 .. autoclass:: sciax.Expr(op, args=())
