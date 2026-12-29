@@ -7,14 +7,14 @@ kernelspec:
 # Nonlinear PDEs
 
 A nonlinear equation is written in sciax in the same way as a linear one. Its solution
-can be harder to approximate, because it may contain steep fronts. This tutorial covers
+can be harder to approximate, because it may contain steep fronts. This example covers
 
 - nonlinear terms in an equation,
 - new training points in every step,
 - training points chosen where the residual is large,
-- `ssbroyden`, for accurate solutions with small networks.
+- `optim.ssbroyden`, for accurate solutions with small networks.
 
-## Example problem
+## Problem
 
 Burgers' equation is a simple model of a flow with velocity $u(x, t)$:
 
@@ -40,7 +40,7 @@ from math import pi
 import matplotlib.pyplot as plt
 import numpy as np
 
-from sciax import adam, argument, arrays, jit, mean, nn, sin, ssbroyden, tanh
+from sciax import argument, arrays, jit, mean, nn, optim, sin, tanh
 from sciax import derivative as D
 
 p = argument(shape=2)
@@ -81,7 +81,7 @@ def random_points(count):
 
 
 grad = jit(D(loss, wrt=params))
-direction = adam(params)
+direction = optim.adam(params)
 
 for _ in range(2000):
     params.value -= 0.002 * direction(grad(random_points(2000)))
@@ -145,18 +145,19 @@ def choose_points():
 The added 1 ensures that the rest of the domain keeps some points. This method is
 described by [Wu et al.](https://arxiv.org/abs/2207.10289)
 
-## Accurate solutions with `ssbroyden`
+## Accurate solutions with `optim.ssbroyden`
 
 Adam uses only the gradient, which gives the slope of the loss but not how the slope
-changes. `ssbroyden`, the self-scaled Broyden method, estimates this curvature from the
-gradients of previous steps and uses it to choose the direction. It finds the length of
-each step by evaluating the loss at several points, so there is no learning rate.
+changes. `optim.ssbroyden`, the self-scaled Broyden method, estimates this curvature
+from the gradients of previous steps and uses it to choose the direction. It finds the
+length of each step by evaluating the loss at several points, so there is no learning
+rate.
 
-For this reason, `ssbroyden` takes the loss itself, and `step` takes the points. As with
-Adam, the result is subtracted from the parameters:
+For this reason, `optim.ssbroyden` takes the loss itself, and `step` takes the points.
+As with Adam, the result is subtracted from the parameters:
 
 ```{code-cell}
-step = ssbroyden(loss, params)
+step = optim.ssbroyden(loss, params)
 
 for _ in range(5):
     new_points = choose_points()
@@ -169,7 +170,7 @@ The points change only every 100 steps, because the estimate of the curvature re
 successive gradients of the same loss. The error can increase after a change of the
 points, but decreases over several rounds.
 
-| | `adam` | `ssbroyden` |
+| | `optim.adam` | `optim.ssbroyden` |
 |---|---|---|
 | Created from | `params` | `loss` and `params` |
 | Update | `params.value -= rate * direction(grad(points))` | `params.value -= step(points)` |
@@ -177,8 +178,8 @@ points, but decreases over several rounds.
 | Size of the network | any | up to a few thousand parameters |
 
 The limit on the size results from the estimate of the curvature, a matrix with one row
-and one column for each parameter. `ssbroyden` also needs a good starting point, so some
-steps with Adam come first. The method is described by [Kiyani et
+and one column for each parameter. `optim.ssbroyden` also needs a good starting point,
+so some steps with Adam come first. The method is described by [Kiyani et
 al.](https://arxiv.org/abs/2501.16371), who compare it with others.
 
 :::{note}
@@ -212,8 +213,5 @@ plt.tight_layout()
 plt.show()
 ```
 
-**Exercise:** repeat the training with the viscosity $\nu = 0.1 / \pi$. The front is
-then wider, and the error after Adam is much smaller.
-
-[](operator-learning.md) covers networks that solve an equation for many functions at
-once.
+With a larger viscosity, such as $\nu = 0.1 / \pi$, the front is wider, and the error
+after Adam is much smaller.

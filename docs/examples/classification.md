@@ -6,16 +6,16 @@ kernelspec:
 
 # Classification
 
-This tutorial trains a neural network to assign points to one of two classes. A network in
+This example trains a neural network to assign points to one of two classes. A network in
 sciax is a formula, like any other expression. It is written without classes, and its
-weights are variables like the parameters in [](regression.md). The tutorial covers
+weights are variables like the parameters in [](regression.md). The example covers
 
 - arguments with several components,
 - layers and activation functions from `nn`,
 - `nn.init`, which sets the initial weights,
 - `arrays`, which collects all weights of a network.
 
-## Example problem
+## Problem
 
 The two classes are the points inside and outside a circle. The training data consists
 of 200 random points in a square. The target is 1 inside the circle and 0 outside:
@@ -179,8 +179,5 @@ correct = sum(
 print(f"{correct} of {len(new_points)} new points are correct")
 ```
 
-**Exercise:** replace `is_inside` with another region, such as a ring or two circles.
-More complex regions may need a second hidden layer or more training points.
-
-[](pinns.md) differentiates a network with respect to its
-inputs and trains it without data.
+Regions with a more complex shape may need a second hidden layer or more training
+points.

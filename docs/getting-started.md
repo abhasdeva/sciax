@@ -14,7 +14,7 @@ and combined with other functions.
 sciax requires Python 3.12 or newer:
 
 ```bash
-pip install git+https://github.com/abhasdeva/sciax.git
+pip install sciax
 ```
 
 ## Write a function
@@ -105,8 +105,3 @@ end = u(2.0, s)
 
 print(end(5.0))
 ```
-
-## Next
-
-[](tutorials/regression.md) introduces unknown parameters and their estimation from
-data.

@@ -6,21 +6,21 @@ kernelspec:
 
 # Inverse problems
 
-In an inverse problem, constants of an equation are estimated from measurements of its
-solution. In sciax, an unknown constant is an `array`, like the weights of a network, and
-both are fitted together. The solution is a network trained as in [](pinns.md). This
-tutorial covers
+In an inverse problem for a partial differential equation (PDE), unknown constants of
+the equation are estimated from measurements of its solution. In sciax, an unknown
+constant is an `array`, like the weights of a network, and both are fitted together. The
+solution is a network trained as in [](pinns.md). This example covers
 
-- equations with unknown constants,
+- PDEs with unknown constants,
 - losses with several terms and arguments,
 - `arrays` for the parameters of a network and an equation,
-- `adam`, for parameters that need different step sizes.
+- `optim.adam`, for parameters that need different step sizes.
 
-## Example problem
+## Problem
 
-The equation is the heat equation from the previous tutorial, with an unknown diffusivity
-$k$. The 50 measurements of the temperature are synthetic. They are
-taken from the exact solution for $k = 0.1$ at random points, with Gaussian noise:
+The equation is the heat equation $u_t = k\,u_{xx}$ with an unknown diffusivity $k$. The
+50 measurements of the temperature are synthetic. They are taken from the exact solution
+for $k = 0.1$ at random points, with Gaussian noise:
 
 ```{code-cell}
 import random
@@ -28,8 +28,8 @@ from math import pi
 
 import matplotlib.pyplot as plt
 
-from sciax import adam, argument, array, arrays, exp, jit, mean
-from sciax import nn, sin, tanh
+from sciax import argument, array, arrays, exp, jit, mean
+from sciax import nn, optim, sin, tanh
 from sciax import derivative as D
 
 p = argument(shape=2)
@@ -111,13 +111,13 @@ $$
 \quad v \leftarrow 0.999\,v + 0.001\,g^2
 $$
 
-Dividing by $\sqrt{v}$ gives all parameters steps of similar size. `adam` returns a
+Dividing by $\sqrt{v}$ gives all parameters steps of similar size. `optim.adam` returns a
 function that maps a gradient to this direction and stores the averages. It does not
 change the parameters, so the update has the same form as before, with
 `direction(grad(...))` in place of `grad(...)`:
 
 ```{code-cell}
-direction = adam(params)
+direction = optim.adam(params)
 
 history = []
 for step in range(1001):
@@ -149,8 +149,3 @@ are
 ```{code-cell}
 print(u([0.5, 0.5]), exact([0.5, 0.5]))
 ```
-
-**Exercise:** examine how the estimate of `k` changes with only 10 measurements, or with
-5 times as much noise.
-
-[](nonlinear-pdes.md) covers an equation for which Adam alone is not accurate enough.

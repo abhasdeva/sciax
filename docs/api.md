@@ -1,65 +1,41 @@
 # API reference
 
-All functions are imported from `sciax`, except for those for neural networks, which are
-in `sciax.nn`.
-
 An expression that contains arguments is a **function** and can be called. Any other
 expression is an **array** and has a value. Arrays can be printed, iterated over, and
 converted to a number with `float`. `.value` returns the value as a JAX array. It can be
 set for arrays created with `array`, with `arrays`, or by a layer.
 
-## Building expressions
+## [sciax](api/sciax.md)
 
-```{eval-rst}
-.. autofunction:: sciax.argument
-.. autofunction:: sciax.array
-.. autofunction:: sciax.arrays
-```
-
-## Derivatives and training
-
-```{eval-rst}
-.. autofunction:: sciax.derivative
-.. autofunction:: sciax.jit
-.. autofunction:: sciax.adam
-.. autofunction:: sciax.ssbroyden
-```
-
-## Math functions
-
-These work on functions, arrays, and numbers. They apply to each number separately,
-except for `sum` and `mean`, which combine all the numbers of an array into one.
-
-| Kind | Functions |
+| Name | Purpose |
 |---|---|
-| Trigonometric | `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `atan2` |
-| Hyperbolic | `sinh`, `cosh`, `tanh`, `asinh`, `acosh`, `atanh` |
-| Exponential and logarithmic | `exp`, `exp2`, `expm1`, `log`, `log2`, `log10`, `log1p` |
-| Powers and roots | `power`, `sqrt` |
-| Rounding and sign | `abs`, `sign`, `ceil`, `floor`, `round` |
-| Comparing two values | `maximum`, `minimum` |
-| Combining an array | `sum`, `mean` |
+| {py:func}`argument <sciax.argument>` | creates an input of a function |
+| {py:func}`array <sciax.array>` | creates an array for data, constants, or values to fit |
+| {py:func}`arrays <sciax.arrays>` | joins all arrays of an expression in one vector |
+| {py:func}`derivative <sciax.derivative>` | differentiates an expression |
+| {py:func}`jit <sciax.jit>` | compiles a function |
+| {py:class}`Expr <sciax.Expr>` | defines an operation that sciax does not provide |
+| [Math functions](api/sciax.md#math-functions) | `sin`, `exp`, `sum`, and others |
 
-The operators `+`, `-`, `*`, `/`, `**`, and `@` work too, where `@` is the matrix
-product.
+## [sciax.nn](api/nn.md)
 
-:::{note}
-`abs`, `round`, and `sum` have the same names as functions that are built into Python.
-Importing them replaces the built-in functions in that file.
-:::
+| Name | Purpose |
+|---|---|
+| {py:func}`linear <sciax.nn.linear>` | applies a linear layer |
+| {py:func}`init <sciax.nn.init>` | sets random initial weights |
+| {py:func}`relu <sciax.nn.relu>`, {py:func}`sigmoid <sciax.nn.sigmoid>`, {py:func}`log_softmax <sciax.nn.log_softmax>` | activation functions |
 
-## Neural networks
+## [sciax.optim](api/optim.md)
 
-```{eval-rst}
-.. autofunction:: sciax.nn.linear
-.. autofunction:: sciax.nn.init
-.. autofunction:: sciax.nn.relu
-.. autofunction:: sciax.nn.sigmoid
-.. autofunction:: sciax.nn.log_softmax
-```
+| Name | Purpose |
+|---|---|
+| {py:func}`adam <sciax.optim.adam>` | for networks of any size |
+| {py:func}`ssbroyden <sciax.optim.ssbroyden>` | for accurate solutions with small networks |
 
-## Custom operations
+```{toctree}
+:hidden:
 
-```{eval-rst}
-.. autoclass:: sciax.Expr(op, args=())
+api/sciax
+api/nn
+api/optim
 ```

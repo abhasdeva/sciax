@@ -8,14 +8,14 @@ kernelspec:
 
 A physics-informed neural network is trained to satisfy a differential equation.
 In sciax, the equation is written as a formula that contains the network and its
-derivatives. This tutorial covers
+derivatives. This example covers
 
 - the components of an argument as coordinates,
 - formulas that combine a network with known functions,
 - derivatives with respect to coordinates, including higher derivatives,
 - losses that contain derivatives.
 
-## Example problem
+## Problem
 
 A metal rod is heated in the middle and held at temperature 0 at both ends. Its
 temperature $u(x, t)$ at position $x$ and time $t$ satisfies the heat equation
@@ -100,7 +100,7 @@ grid_points = array([[i / 20, j / 20] for i in range(21) for j in range(21)])
 ```
 
 The derivatives in `residual` are taken at each point separately, also when it is applied
-to the whole grid. The training loop has the same form as in the previous tutorials:
+to the whole grid. The training loop has the same form as in the other examples:
 
 ```{code-cell}
 params = arrays(network)
@@ -141,8 +141,6 @@ The two agree closely. The largest difference on the grid is
 print(abs(u(grid_points) - exact(grid_points)).max())
 ```
 
-**Exercise:** include heat loss to the surroundings, $u_t = k\,u_{xx} - c\,u$ with
-$c = 0.5$, by adding `c * u` to the residual. The exact solution is then multiplied by
-$e^{-c t}$.
-
-[](inverse-problems.md) covers equations with unknown constants.
+Further terms are added to the residual in the same way as they appear in the equation.
+With `c * u`, for example, it includes heat loss to the surroundings,
+$u_t = k\,u_{xx} - c\,u$.

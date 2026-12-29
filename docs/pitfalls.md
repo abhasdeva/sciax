@@ -4,15 +4,16 @@ kernelspec:
   name: python3
 ---
 
-# Common mistakes
+# Pitfalls
 
-Most of the mistakes on this page give a wrong result and no error message, because the
+Most of the pitfalls on this page give a wrong result and no error message, because the
 code is valid but has a different meaning than intended.
 
 ```{code-cell}
 :tags: [remove-cell]
 
 import jax
+import numpy as np
 
 from sciax import argument, array, arrays, cos, derivative, jit, mean, nn, sin
 ```
@@ -91,6 +92,45 @@ k.value = 5.0
 print("jax.jit:  ", compiled_by_jax(1.0))
 print("sciax.jit:", compiled_by_sciax(1.0))
 ```
+
+## Random numbers in a compiled function
+
+sciax has no functions for random numbers, except for `nn.init`. The examples use NumPy.
+Its random numbers must be created outside of compiled functions, because `jit` runs the
+Python code only while it compiles the function:
+
+```{code-cell}
+rng = np.random.default_rng(0)
+k = array(0.0)
+
+inside = jit(lambda: k.value + rng.uniform())
+print("inside: ", inside(), inside(), inside())
+
+passed = jit(lambda number: k.value + number)
+print("passed: ", passed(rng.uniform()), passed(rng.uniform()))
+```
+
+New random points for each training step are therefore passed to the compiled gradient, as
+in [](examples/nonlinear-pdes.md).
+
+## Single precision
+
+Like JAX, sciax uses single precision by default, which is accurate to about 7 digits.
+Smaller differences are lost:
+
+```{code-cell}
+print((x + 1e-9 - 1)(1.0))
+```
+
+Double precision has to be switched on for the whole program, before any array is created:
+
+```python
+import jax
+
+jax.config.update("jax_enable_x64", True)
+```
+
+The environment variable `JAX_ENABLE_X64=1` has the same effect.
 
 ## Fitting a constant by accident
 

@@ -1,6 +1,6 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/_static/logo-dark.svg">
-  <img src="docs/_static/logo-light.svg" alt="The sciax logo: the name written as a function call, scia(x)" width="300">
+  <source media="(prefers-color-scheme: dark)" srcset="https://abhasdeva.github.io/sciax/_static/logo-dark.svg">
+  <img src="https://abhasdeva.github.io/sciax/_static/logo-light.svg" alt="The sciax logo: the name written as a function call, scia(x)" width="300">
 </picture>
 
 # sciax
@@ -42,7 +42,7 @@ which determines the weights of the network and `k` together.
 > **Early version.** sciax is an experiment, and its API will change. It has one
 > layer type and two optimizers, and it has only been tried on small problems on a CPU.
 
-**[Read the documentation](https://abhasdeva.github.io/sciax/)** for tutorials and the
+**[Read the documentation](https://abhasdeva.github.io/sciax/)** for examples and the
 API reference.
 
 ## Installation
@@ -50,7 +50,7 @@ API reference.
 sciax requires Python 3.12 or newer.
 
 ```bash
-pip install git+https://github.com/abhasdeva/sciax.git
+pip install sciax
 ```
 
 ## Functions and derivatives
@@ -106,40 +106,31 @@ The loop above is plain gradient descent. Two optimizers are available, and both
 what to subtract from the parameters:
 
 ```python
-from sciax import adam, ssbroyden
+from sciax import optim
 
 # For networks of any size
-direction = adam(params)
+direction = optim.adam(params)
 params.value -= 0.01 * direction(grad(inputs, targets))
 
 # For accurate solutions with small networks, without a learning rate
-step = ssbroyden(loss, params)
+step = optim.ssbroyden(loss, params)
 params.value -= step(inputs, targets)
 ```
 
-## Tutorials
-
-- [Regression](https://abhasdeva.github.io/sciax/tutorials/regression.html): fitting the
-  parameters of a formula
-- [Classification](https://abhasdeva.github.io/sciax/tutorials/classification.html):
-  training a neural network on labeled points
-- [PINNs](https://abhasdeva.github.io/sciax/tutorials/pinns.html): solving the heat
-  equation with a neural network
-- [Inverse problems](https://abhasdeva.github.io/sciax/tutorials/inverse-problems.html):
-  estimating an unknown constant of an equation from measurements
-- [Nonlinear PDEs](https://abhasdeva.github.io/sciax/tutorials/nonlinear-pdes.html):
-  solving Burgers' equation, whose solution has a steep front
-- [Operator learning](https://abhasdeva.github.io/sciax/tutorials/operator-learning.html):
-  training a DeepONet to integrate functions
-
 ## Examples
 
-The examples are part of the repository and run with, for example,
-`python examples/network.py`, once sciax is installed:
-
-- [basics.py](examples/basics.py): functions, derivatives, and fitting a curve
-- [network.py](examples/network.py): the network above
-- [heat_equation.py](examples/heat_equation.py): finding `k` in a heat equation
+- [Regression](https://abhasdeva.github.io/sciax/examples/regression.html): fitting the
+  parameters of a formula
+- [Classification](https://abhasdeva.github.io/sciax/examples/classification.html):
+  training a neural network on labeled points
+- [PINNs](https://abhasdeva.github.io/sciax/examples/pinns.html): solving the heat
+  equation with a neural network
+- [Inverse problems](https://abhasdeva.github.io/sciax/examples/inverse-problems.html):
+  estimating an unknown constant of a PDE from measurements
+- [Nonlinear PDEs](https://abhasdeva.github.io/sciax/examples/nonlinear-pdes.html):
+  solving Burgers' equation, whose solution has a steep front
+- [Operator learning](https://abhasdeva.github.io/sciax/examples/operator-learning.html):
+  training a DeepONet to integrate functions
 
 ## Roadmap
 
@@ -167,4 +158,4 @@ sphinx-build -W docs docs/_build/html
 
 ## License
 
-[BSD 3-Clause](LICENSE)
+[BSD 3-Clause](https://github.com/abhasdeva/sciax/blob/main/LICENSE)

@@ -10,7 +10,12 @@ author = "Abhas Deva"
 copyright = "2026, Abhas Deva"
 version = release = package_version("sciax")
 
-extensions = ["myst_nb", "sphinx.ext.autodoc", "sphinx.ext.napoleon"]
+extensions = [
+    "myst_nb",
+    "sphinx.ext.autodoc",
+    "sphinx.ext.napoleon",
+    "sphinx_design",
+]
 exclude_patterns = ["_build"]
 
 html_theme = "sphinx_book_theme"

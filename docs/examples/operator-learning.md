@@ -6,16 +6,16 @@ kernelspec:
 
 # Operator learning
 
-An operator maps a function to another function. The network in this tutorial learns an
+An operator maps a function to another function. The network in this example learns an
 operator, and can then be applied to new functions without further training. This
-tutorial covers
+example covers
 
 - functions as the input of a network,
 - networks with several inputs,
 - data that combines every function with every point,
 - training with an equation instead of known solutions.
 
-## Example problem
+## Problem
 
 The operator $G$ maps a function $f$ to its integral:
 
@@ -41,7 +41,7 @@ from math import pi
 import matplotlib.pyplot as plt
 import numpy as np
 
-from sciax import adam, argument, arrays, jit, mean, nn, sum, tanh
+from sciax import argument, arrays, jit, mean, nn, optim, sum, tanh
 from sciax import derivative as D
 
 rng = np.random.default_rng(0)
@@ -133,12 +133,12 @@ loss = mean((D(G, x[0])(F, P) - values) ** 2)
 ```
 
 The derivative is taken with respect to `x[0]`, while the function `f` is fixed. The
-training loop has the same form as in the previous tutorials:
+training loop has the same form as in the other examples:
 
 ```{code-cell}
 params = arrays(G)
 grad = jit(D(loss, wrt=params))
-direction = adam(params)
+direction = optim.adam(params)
 
 for n in range(3001):
     if n % 1000 == 0:
@@ -180,8 +180,8 @@ Each evaluation takes a single call and no training. The accuracy depends on the
 training data: functions that differ strongly from it, for example because they change
 faster, have larger errors.
 
+Other operators only need a different equation. Adding `G(F, P)` to the derivative in
+the loss, for example, gives the solution of $u' + u = f$ with $u(0) = 0$.
+
 DeepONets were introduced by [Lu et al.](https://arxiv.org/abs/1910.03193), and their
 training with an equation by [Wang et al.](https://arxiv.org/abs/2103.10974)
-
-**Exercise:** learn the solution of $u' + u = f$ with $u(0) = 0$, by adding `G(F, P)` to
-the derivative in the loss. For $f = 1$, the exact solution is $1 - e^{-x}$.

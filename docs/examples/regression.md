@@ -8,7 +8,7 @@ kernelspec:
 
 Regression estimates the parameters of a model from data. In sciax, parameters are
 variables that formulas refer to. An expression always uses their current values, so a
-model does not have to be rebuilt or passed its parameters after an update. This tutorial
+model does not have to be rebuilt or passed its parameters after an update. This example
 covers
 
 - `array`, which creates parameters,
@@ -20,7 +20,7 @@ covers
 The same features are used for every model, from a formula with two parameters to a neural
 network.
 
-## Example problem
+## Problem
 
 The example is a nonlinear regression: an exponential decay with two unknown parameters,
 
@@ -180,9 +180,3 @@ print(model(4.0))
 | Write the loss | `loss = mean((model(X) - Y) ** 2)` |
 | Differentiate and compile | `grad = jit(derivative(loss, wrt=params))` |
 | Update the parameters | `params.value -= rate * grad(inputs, targets)` |
-
-**Exercise:** many quantities decay to a nonzero value. Extend the model to
-$u(x) = a\,e^{-b x} + c$ and add 1 to all measurements. Times up to about 8 are needed,
-because `b` and `c` can only be separated once the curve levels off.
-
-[](classification.md) applies the same steps to a model built from layers.
