@@ -129,8 +129,8 @@ params.value -= step(inputs, targets)
   estimating an unknown constant of a PDE from measurements
 - [Nonlinear PDEs](https://abhasdeva.github.io/sciax/examples/nonlinear-pdes.html):
   solving Burgers' equation, whose solution has a steep front
-- [Operator learning](https://abhasdeva.github.io/sciax/examples/operator-learning.html):
-  training a DeepONet to integrate functions
+- [DeepONets](https://abhasdeva.github.io/sciax/examples/deeponets.html): learning an
+  operator that integrates functions
 
 ## Roadmap
 

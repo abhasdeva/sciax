@@ -86,7 +86,7 @@ All functions, by module.
 | [PINNs](examples/pinns.md) | solving the heat equation with a neural network |
 | [](examples/inverse-problems.md) | estimating an unknown constant of a PDE from measurements |
 | [](examples/nonlinear-pdes.md) | solving Burgers' equation, whose solution has a steep front |
-| [](examples/operator-learning.md) | training a DeepONet to integrate functions |
+| [DeepONets](examples/deeponets.md) | learning an operator that integrates functions |
 
 ## Current limits
 
@@ -114,7 +114,7 @@ examples/classification
 PINNs <examples/pinns>
 examples/inverse-problems
 examples/nonlinear-pdes
-examples/operator-learning
+DeepONets <examples/deeponets>
 ```
 
 ```{toctree}

@@ -4,11 +4,11 @@ kernelspec:
   name: python3
 ---
 
-# Operator learning
+# Deep operator networks (DeepONets)
 
-An operator maps a function to another function. The network in this example learns an
-operator, and can then be applied to new functions without further training. This
-example covers
+An operator maps a function to another function. A deep operator network learns an
+operator, and can then be applied to new functions without further training. DeepONets
+are one of several methods for operator learning. This example covers
 
 - functions as the input of a network,
 - networks with several inputs,
