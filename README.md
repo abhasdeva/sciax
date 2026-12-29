@@ -125,7 +125,7 @@ params.value -= step(inputs, targets)
   training a neural network on labeled points
 - [PINNs](https://abhasdeva.github.io/sciax/examples/pinns.html): solving the heat
   equation with a neural network
-- [Inverse problems](https://abhasdeva.github.io/sciax/examples/inverse-problems.html):
+- [Inverse PINNs](https://abhasdeva.github.io/sciax/examples/inverse-pinns.html):
   estimating an unknown constant of a PDE from measurements
 - [Nonlinear PDEs](https://abhasdeva.github.io/sciax/examples/nonlinear-pdes.html):
   solving Burgers' equation, whose solution has a steep front

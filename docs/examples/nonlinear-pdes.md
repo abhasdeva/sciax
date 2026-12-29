@@ -183,8 +183,9 @@ so some steps with Adam come first. The method is described by [Kiyani et
 al.](https://arxiv.org/abs/2501.16371), who compare it with others.
 
 :::{note}
-With noisy measurements in the loss, as in [](inverse-problems.md), a more accurate
-minimum is not always a better solution, because the network can begin to fit the noise.
+With noisy measurements in the loss, as in [Inverse PINNs](inverse-pinns.md), a more
+accurate minimum is not always a better solution, because the network can begin to fit
+the noise.
 :::
 
 ## Comparison with the exact solution

@@ -4,14 +4,16 @@ kernelspec:
   name: python3
 ---
 
-# Inverse problems
+# PINNs for inverse problems
 
-In an inverse problem for a partial differential equation (PDE), unknown constants of
-the equation are estimated from measurements of its solution. In sciax, an unknown
-constant is an `array`, like the weights of a network, and both are fitted together. The
-solution is a network trained as in [](pinns.md). This example covers
+The temperature of a metal rod is measured at 50 points, but its diffusivity is unknown.
+This example estimates the diffusivity from the measurements and the heat equation. This
+is an inverse problem: the solution of an equation is measured, and a constant of the
+equation is wanted. It is solved with a network trained as in [](pinns.md), and the
+unknown constant is an `array` that is fitted together with the weights. The example
+covers
 
-- PDEs with unknown constants,
+- partial differential equations (PDEs) with unknown constants,
 - losses with several terms and arguments,
 - `arrays` for the parameters of a network and an equation,
 - `optim.adam`, for parameters that need different step sizes.
@@ -81,10 +83,6 @@ loss = equation_loss + data_loss
 grid_points = array([[i / 20, j / 20] for i in range(21) for j in range(21)])
 data = (grid_points, measured_points, measured_values)
 ```
-
-The equation is a term of the loss here, so it is satisfied approximately. In
-PDE-constrained optimization, a related approach, only the error of the measurements is
-minimized, and the equation is a constraint.
 
 ## Parameters of the network and the equation
 
