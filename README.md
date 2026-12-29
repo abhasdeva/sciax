@@ -102,6 +102,36 @@ for _ in range(1000):
 model([0.0, 1.0])               # close to 1
 ```
 
+The loop above is plain gradient descent. Two optimizers are available, and both return
+what to subtract from the parameters:
+
+```python
+from sciax import adam, ssbroyden
+
+# For networks of any size
+direction = adam(params)
+params.value -= 0.01 * direction(grad(inputs, targets))
+
+# For accurate solutions with small networks, without a learning rate
+step = ssbroyden(loss, params)
+params.value -= step(inputs, targets)
+```
+
+## Tutorials
+
+- [Regression](https://abhasdeva.github.io/sciax/tutorials/regression.html): fitting the
+  parameters of a formula
+- [Classification](https://abhasdeva.github.io/sciax/tutorials/classification.html):
+  training a neural network on labeled points
+- [PINNs](https://abhasdeva.github.io/sciax/tutorials/pinns.html): solving the heat
+  equation with a neural network
+- [Inverse problems](https://abhasdeva.github.io/sciax/tutorials/inverse-problems.html):
+  estimating an unknown constant of an equation from measurements
+- [Nonlinear PDEs](https://abhasdeva.github.io/sciax/tutorials/nonlinear-pdes.html):
+  solving Burgers' equation, whose solution has a steep front
+- [Operator learning](https://abhasdeva.github.io/sciax/tutorials/operator-learning.html):
+  training a DeepONet to integrate functions
+
 ## Examples
 
 The examples are part of the repository and run with, for example,
@@ -114,7 +144,7 @@ The examples are part of the repository and run with, for example,
 ## Roadmap
 
 The goal is to write neural networks and simulations in the same language, and to
-combine them. None of this exists yet, and the order may change.
+combine them. The following does not exist yet, and the order may change.
 
 1. **Training:** more layers and optimizers
 2. **Finite elements:** solve equations written in weak form, similar to
