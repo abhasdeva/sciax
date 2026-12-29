@@ -28,6 +28,7 @@ Changelog = "https://abhasdeva.github.io/sciax/changelog.html"
 [dependency-groups]
 dev = ["pyright[nodejs]", "pytest", "ruff"]
 docs = ["matplotlib", "myst-nb", "sphinx", "sphinx-book-theme", "sphinx-design"]
+release = ["build", "twine"]
 
 [tool.setuptools]
 packages = ["sciax"]
