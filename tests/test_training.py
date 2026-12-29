@@ -3,7 +3,7 @@
 import numpy as np
 from numpy.testing import assert_allclose
 
-from sciax import adam, argument, array, arrays, derivative, jit, mean, nn, tanh
+from sciax import argument, array, arrays, derivative, jit, mean, nn, optim, tanh
 
 
 def test_compiled_training_step():
@@ -41,7 +41,7 @@ def test_find_an_unknown_constant():
     data = points, points, np.exp(-0.7 * points[:, 0])
 
     params = arrays(residual)
-    grad, direction = jit(derivative(loss, params)), adam(params)
+    grad, direction = jit(derivative(loss, params)), optim.adam(params)
     for _ in range(1000):
         params.value -= 0.01 * direction(grad(*data))
     assert_allclose(k.value, 0.7, atol=0.01)

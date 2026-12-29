@@ -1,5 +1,4 @@
-from . import nn
-from .adam import adam
+from . import nn, optim
 from .argument import argument
 from .array import array, arrays
 from .derivative import derivative
@@ -38,14 +37,12 @@ from .math import (
     tan,
     tanh,
 )
-from .ssbroyden import ssbroyden
 
 __all__ = [
     "Expr",
     "abs",
     "acos",
     "acosh",
-    "adam",
     "argument",
     "array",
     "arrays",
@@ -71,13 +68,13 @@ __all__ = [
     "mean",
     "minimum",
     "nn",
+    "optim",
     "power",
     "round",
     "sign",
     "sin",
     "sinh",
     "sqrt",
-    "ssbroyden",
     "sum",
     "tan",
     "tanh",
