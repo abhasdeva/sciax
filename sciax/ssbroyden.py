@@ -154,7 +154,9 @@ def ssbroyden(loss: Function | Array, params: Array) -> Callable[..., jax.Array]
         return (-s * found).reshape(params.value.shape)
 
     def step(*data: Any) -> jax.Array:
-        return compute(*(d if isinstance(d, Array) else jnp.asarray(d) for d in data))
+        return compute(
+            *(d.value if isinstance(d, Array) else jnp.asarray(d) for d in data)
+        )
 
     return step
 

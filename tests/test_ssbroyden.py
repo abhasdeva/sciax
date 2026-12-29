@@ -55,6 +55,26 @@ def test_least_squares():
     assert_allclose(offset.value, expected[3], atol=1e-4)
 
 
+@pytest.mark.parametrize("compiled", [False, True])
+def test_data_in_arrays(compiled):
+    """Data created with `array` can be passed, with and without `jit`.
+
+    The mean of the data minimizes the loss.
+    """
+    k = array(0.0)
+    data = array([1.0, 2.0, 6.0])
+    step = ssbroyden(mean((k - argument()) ** 2), k)
+
+    def update(values):
+        k.value -= step(values)
+
+    if compiled:
+        update = jit(update)
+    for _ in range(10):
+        update(data)
+    assert_allclose(k.value, 3, atol=1e-4)
+
+
 def test_never_increases_the_loss():
     """No step makes the loss larger, including steps at the limit of the precision.
 
