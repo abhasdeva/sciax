@@ -20,13 +20,13 @@ are one of several methods for operator learning. This example covers
 The operator $G$ maps a function $f$ to its integral:
 
 $$
-G(f)(x) = \int_0^x f(s)\,ds
+G(f; x) = \int_0^x f(s)\,ds
 $$
 
 It is the solution of a differential equation, which is used for the training:
 
 $$
-\frac{\partial}{\partial x} G(f)(x) = f(x), \qquad G(f)(0) = 0
+\frac{\partial}{\partial x} G(f; x) = f(x), \qquad G(f; 0) = 0
 $$
 
 ## Functions as inputs
@@ -69,10 +69,10 @@ plt.show()
 
 A DeepONet consists of two networks. The *branch* depends on the function, and the
 *trunk* on the point. The output is the sum of the products of their values, and the
-factor $x$ ensures that $G(f)(0) = 0$:
+factor $x$ ensures that $G(f; 0) = 0$:
 
 $$
-G(f)(x) = x \sum_{i=1}^{40} \mathrm{branch}_i(f)\;\mathrm{trunk}_i(x)
+G(f; x) = x \sum_{i=1}^{40} \mathrm{branch}_i(f)\;\mathrm{trunk}_i(x)
 $$
 
 The function and the point are two arguments with different shapes:
