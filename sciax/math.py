@@ -45,6 +45,31 @@ def _wrap_binary(op: Callable[..., Any]) -> _Binary:
     return apply
 
 
+def _reduce(op: Callable[..., Any], expr: Any, axis: int | None) -> Any:
+    """Apply `jnp.sum` or `jnp.mean` within each point, or over the points."""
+    # A sum over the points has no points left, and is treated like an array.
+    if isinstance(expr, Function) and expr._uses_single_points:
+        ndim = len(expr._point_shape())
+        if axis is None:
+            over_points = ndim == 0
+        elif -ndim - 1 <= axis <= ndim:
+            # Axis 0 goes over the points, so the axes of one point start at 1.
+            axis = axis % (ndim + 1) - 1
+            over_points = axis == -1
+        else:
+            raise ValueError(
+                f"axis {axis} is out of range; axis 0 goes over the points, and the "
+                f"value for one point has {ndim} axes"
+            )
+        if over_points:
+            # The number of batch axes is only known when the points are passed.
+            return Expr(
+                lambda values: op(values, tuple(range(values.ndim - ndim))),
+                (expr._at_all_points(),),
+            )
+    return Expr(op, (expr, axis))
+
+
 # Trigonometric functions
 sin = _wrap_unary(jnp.sin)
 cos = _wrap_unary(jnp.cos)
@@ -82,15 +107,77 @@ ceil = _wrap_unary(jnp.ceil)
 floor = _wrap_unary(jnp.floor)
 round = _wrap_unary(jnp.round)
 
-# Reduction functions
-sum = _wrap_unary(jnp.sum)
-mean = _wrap_unary(jnp.mean)
-
 # Binary functions
 atan2 = _wrap_binary(jnp.arctan2)
 maximum = _wrap_binary(jnp.maximum)
 minimum = _wrap_binary(jnp.minimum)
 power = _wrap_binary(jnp.power)
+
+
+# Reduction functions
+@overload
+def sum(expr: ExprT, axis: int | None = None) -> ExprT: ...
+@overload
+def sum(expr: ArrayLike, axis: int | None = None) -> Array: ...
+def sum(expr: Any, axis: int | None = None) -> Any:
+    """Add up the numbers of each point, or a single number over all points.
+
+    If the value of a function for one point has several numbers, these are added up,
+    which gives one number for each point. If it is a single number, it is added up over
+    all the points passed, which gives one number in total. `sum(sum(p**2))` therefore
+    adds up everything.
+
+    Args:
+        expr: A function, or an array, whose numbers are all added up.
+        axis: Axis to add up instead. For a function, axis 0 goes over the points, and
+            the next axes are those of the value for one point. This is the order of the
+            axes in the result of a call with several points.
+
+    Returns:
+        A function or an array, like expr. A sum over the points can be used together
+        with single points, as in `x / sum(x)`.
+
+    Raises:
+        ValueError: If axis is out of range for a function.
+
+    Example:
+        p = argument(shape=2)
+        points = [[1, 2], [3, 4]]
+        sum(p**2)(points)                # [5, 25], one number for each point
+        sum(p[0])(points)                # 4, over all points
+        sum(p, axis=0)(points)           # [4, 6], over all points
+    """
+    return _reduce(jnp.sum, expr, axis)
+
+
+@overload
+def mean(expr: ExprT, axis: int | None = None) -> ExprT: ...
+@overload
+def mean(expr: ArrayLike, axis: int | None = None) -> Array: ...
+def mean(expr: Any, axis: int | None = None) -> Any:
+    """Average the numbers of each point, or a single number over all points.
+
+    It combines the same numbers as `sum`: those of the value for one point if there are
+    several, and otherwise the numbers of all the points passed.
+
+    Args:
+        expr: A function, or an array, whose numbers are all averaged.
+        axis: Axis to average instead. For a function, axis 0 goes over the points, and
+            the next axes are those of the value for one point.
+
+    Returns:
+        A function or an array, like expr. A mean over the points can be used together
+        with single points, as in `x - mean(x)`.
+
+    Raises:
+        ValueError: If axis is out of range for a function.
+
+    Example:
+        loss = mean((model - y)**2)              # the model gives a single number
+        loss = mean(sum((model - y)**2))         # the model gives several numbers
+        normalized = h - mean(h, axis=0)         # a separate mean for each number in h
+    """
+    return _reduce(jnp.mean, expr, axis)
 
 
 __all__ = [

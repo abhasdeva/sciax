@@ -15,65 +15,92 @@ code is valid but has a different meaning than intended.
 import jax
 import numpy as np
 
-from sciax import argument, array, arrays, cos, derivative, jit, mean, nn, sin
+from sciax import (
+    argument, array, arrays, cos, derivative, jit, mean, nn, sin, sum
+)
 ```
 
-## Using `model` instead of `model(X)` in a loss
+## A loss with one value for each point
 
-`model` is a function of one point. In `model - Y`, each point is compared with **all**
-targets:
+`mean` averages the numbers of each point first. If the model gives several numbers, the
+mean of the squared errors therefore still has one value for each point:
 
 ```{code-cell}
-x = argument(shape=())
-model = 2.0 * x
+p = argument(0, shape=2)
+y = argument(1, shape=3)
+model = nn.linear(p, 3)
 
-X = argument(0)
-Y = argument(1)
+points = [[0.0, 0.0], [0.0, 1.0], [1.0, 0.0], [1.0, 1.0]]
+targets = np.ones((4, 3))
+
+print("one mean: ", mean((model - y) ** 2)(points, targets))
+print("two means:", mean(mean((model - y) ** 2))(points, targets))
+```
+
+The second `mean` goes over the points. With only one, an update of the parameters raises
+an error, because the gradient does not have the same shape as the parameters.
+
+## The sum of a single number
+
+For a function with a single number for each point, `sum` goes over all the points. It
+does not leave the number as it is:
+
+```{code-cell}
+x = argument()
+u = x**2
+slope = derivative(u, x)
+
+print("with sum:   ", (sum(slope**2) - u)([1.0, 2.0, 3.0]))
+print("without sum:", (slope**2 - u)([1.0, 2.0, 3.0]))
+```
+
+A formula that is written for any number of dimensions, such as the squared length of a
+gradient, needs an argument with a shape. `shape=1` is a point with one number, and `sum`
+then adds up the numbers of each point.
+
+## A mean that changes with the other points
+
+A mean over the points uses the points in the call. The result for one point is then
+different if other points are passed with it:
+
+```{code-cell}
+centered = x - mean(x)
+
+print(centered([1.0, 2.0, 6.0]))
+print(centered(1.0))
+```
+
+In the second call, the mean of the only point is the point itself. A separate argument
+keeps the points of the mean fixed:
+
+```{code-cell}
+x = argument(0)
+data = argument(1)
+centered = x - mean(data)
+
+print(centered(1.0, [1.0, 2.0, 6.0]))
+```
+
+This is important for batch normalization, where a trained network is used with the mean
+of the training data.
+
+## Numbers in a column
+
+A list of numbers and a column combine to a table, by the same rules as in NumPy. A loss
+then compares each input with **all** targets:
+
+```{code-cell}
+x = argument(0)
+y = argument(1)
+loss = mean((2.0 * x - y) ** 2)
 inputs = [1.0, 2.0, 3.0]
-targets = [2.0, 4.0, 6.0]
 
-wrong = mean((model - Y) ** 2)
-right = mean((model(X) - Y) ** 2)
-
-print("model:   ", wrong(inputs, targets))
-print("model(X):", right(inputs, targets))
+print("list:  ", loss(inputs, [2.0, 4.0, 6.0]))
+print("column:", loss(inputs, [[2.0], [4.0], [6.0]]))
 ```
 
-The model fits the data exactly, so the loss should be 0. A loss that returns several
-numbers instead of one usually has this cause.
-
-## An output of length 1 instead of a number
-
-`nn.linear(p, 1)` gives an array that contains one number. For three points, that is
-a 3×1 array, and subtracting a list of 3 targets from it gives a 3×3 array:
-
-```{code-cell}
-p = argument(shape=2)
-points = [[0.0, 1.0], [1.0, 0.0], [1.0, 1.0]]
-
-one_long = nn.linear(p, 1)
-number = nn.linear(p, shape=())
-
-print("shape 1: ", (one_long(X) - Y)(points, targets).shape)
-print("shape (): ", (number(X) - Y)(points, targets).shape)
-```
-
-A network with a single number as its output needs `shape=()`.
-
-## Getting a matrix instead of slopes
-
-Without a shape, an argument is one whole array. The derivative with respect to it
-contains the dependence of every output on every input, which is a matrix:
-
-```{code-cell}
-whole = argument()
-number = argument(shape=())
-
-print(derivative(sin(whole), whole)([0.0, 1.0]))
-print(derivative(sin(number), number)([0.0, 1.0]))
-```
-
-With `shape=()`, the result is the slope at each point.
+The model fits the data exactly, so the loss should be 0. For a NumPy array of shape
+(n, 1), `targets[:, 0]` gives the list.
 
 ## Using `jax.jit` instead of sciax's `jit`
 
@@ -82,7 +109,7 @@ later changes:
 
 ```{code-cell}
 k = array(1.0)
-f = k * argument(shape=())
+f = k * argument()
 
 compiled_by_jax = jax.jit(f)
 compiled_by_sciax = jit(f)
@@ -212,8 +239,8 @@ The same error occurs when two separately defined functions are combined. Callin
 with the same argument first avoids it:
 
 ```{code-cell}
-f = sin(argument(shape=()))
-g = cos(argument(shape=()))
+f = sin(argument())
+g = cos(argument())
 
 total = f(x) + g(x)
 print(total(0.0))

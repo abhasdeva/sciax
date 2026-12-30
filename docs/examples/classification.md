@@ -59,7 +59,7 @@ again in every training step.
 The shape of an argument is the shape of one input. Here it is a point in the plane:
 
 ```{code-cell}
-p = argument(shape=2)
+p = argument(0, shape=2)
 ```
 
 Expressions can use the whole point `p` or its components `p[0]` and `p[1]`. The number of
@@ -80,12 +80,11 @@ In sciax:
 ```{code-cell}
 layer = nn.linear(p, 16)
 hidden = tanh(layer)
-model = nn.sigmoid(nn.linear(hidden, shape=()))
+model = nn.sigmoid(nn.linear(hidden))
 ```
 
 - `nn.linear(p, 16)` maps the point to 16 numbers.
-- `nn.linear(hidden, shape=())` maps these to a single number. The empty shape has the
-  same meaning as in `argument`.
+- `nn.linear(hidden)` maps these to a single number, which is the default.
 - `nn.sigmoid` limits the output to the range from 0 to 1.
 
 Every part of the network is a function of `p` and can be called separately. `hidden`, for
@@ -129,10 +128,9 @@ parameters. Cross-entropy is the more common loss for classification, but the me
 error is sufficient for this example:
 
 ```{code-cell}
-X = argument(0)
-Y = argument(1)
+y = argument(1)
 
-loss = mean((model(X) - Y) ** 2)
+loss = mean((model - y) ** 2)
 grad = jit(derivative(loss, wrt=params))
 
 for step in range(2001):

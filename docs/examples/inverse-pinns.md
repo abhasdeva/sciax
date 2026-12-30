@@ -34,7 +34,7 @@ from sciax import argument, array, arrays, exp, jit, mean
 from sciax import nn, optim, sin, tanh
 from sciax import derivative as D
 
-p = argument(shape=2)
+p = argument(0, shape=2)
 x, t = p
 
 true_k = 0.1
@@ -56,7 +56,7 @@ The solution and the residual are written as for a known $k$. The only differenc
 ```{code-cell}
 hidden = tanh(nn.linear(p, 16))
 hidden = tanh(nn.linear(hidden, 16))
-network = nn.linear(hidden, shape=())
+network = nn.linear(hidden)
 nn.init(network, seed=0)
 
 u = sin(pi * x) + t * x * (1 - x) * network
@@ -68,21 +68,23 @@ residual = D(u, t) - k * D(D(u, x), x)
 ## Losses with several terms
 
 Losses are functions, and can be added like functions. Here the terms are the mean
-squared residual of the equation and the mean squared error of the measurements. The sum
-has three arguments, which stand for whole sets of points and values:
+squared residual of the equation and the mean squared error of the measurements. The
+equation is not checked at the measured points, so these are an argument of their own:
 
 ```{code-cell}
-grid = argument(0)  # points where the equation is checked
-places = argument(1)  # points where u was measured
-values = argument(2)  # the measured values
+place = argument(1, shape=2)  # a point where u was measured
+value = argument(2)  # the value measured there
 
-equation_loss = mean(residual(grid) ** 2)
-data_loss = mean((u(places) - values) ** 2)
+equation_loss = mean(residual**2)
+data_loss = mean((u(place) - value) ** 2)
 loss = equation_loss + data_loss
 
 grid_points = array([[i / 20, j / 20] for i in range(21) for j in range(21)])
 data = (grid_points, measured_points, measured_values)
 ```
+
+Each mean goes over its own points: the first over the 441 points of the grid, and the
+second over the 50 measurements.
 
 ## Parameters of the network and the equation
 

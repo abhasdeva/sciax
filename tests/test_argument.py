@@ -1,11 +1,16 @@
-"""Creating the inputs of functions, as points or as whole arrays."""
+"""Creating the inputs of functions, as single numbers or as points."""
 
-import jax.numpy as jnp
-import numpy as np
 import pytest
 from numpy.testing import assert_allclose
 
-from sciax import argument, mean
+from sciax import argument
+
+
+def test_single_number():
+    """Without a shape, the input is a single number, and a list is several of them."""
+    x = argument()
+    assert_allclose((x**2)(3.0), 9)
+    assert_allclose((x**2)([1.0, 2.0, 3.0]), [1, 4, 9])
 
 
 def test_unpack_a_point():
@@ -32,21 +37,12 @@ def test_point_of_the_wrong_size():
         argument(shape=2)([1.0, 2.0, 3.0])
 
 
-def test_whole_array_has_no_batch():
-    """Without a shape, the input is one array, and `mean` averages all its numbers."""
-    data = np.array([[1.0, 2.0], [3.0, 4.0]])
-    assert_allclose(mean(argument() ** 2)(data), 7.5)
-
-
-def test_index_a_whole_array():
-    """`X[0]` is the first row of an array, not the first number of every point."""
-    data = np.array([[1.0, 2.0], [3.0, 4.0]])
-    assert_allclose(argument()[0](data), [1, 2])
-
-
-def test_whole_array_keeps_whole_numbers():
-    """Whole numbers aren't converted, so that they can be used as labels or indices."""
-    assert jnp.issubdtype(argument()(jnp.array([1, 2])).dtype, jnp.integer)
+def test_index_a_matrix():
+    """A point can also be a matrix, which is indexed like a matrix in NumPy."""
+    m = argument(shape=(2, 3))
+    value = [[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]]
+    assert_allclose(m[1](value), [4, 5, 6])
+    assert_allclose(m[1, 0](value), 4)
 
 
 def test_negative_position():
@@ -61,9 +57,9 @@ def test_size_of_zero():
         argument(shape=0)
 
 
-@pytest.mark.parametrize("shape", [None, ()])
+@pytest.mark.parametrize("shape", [(), (2, 2)])
 def test_only_points_can_be_unpacked(shape):
-    """Unpacking a whole array or a single number gives an error, and never hangs."""
+    """Unpacking a single number or a matrix gives an error, and never hangs."""
     with pytest.raises(TypeError, match="can't unpack"):
         iter(argument(shape=shape))
 
@@ -71,4 +67,4 @@ def test_only_points_can_be_unpacked(shape):
 def test_index_a_single_number():
     """A single number has no items."""
     with pytest.raises(TypeError, match="can't index"):
-        argument(shape=())[0]
+        argument()[0]

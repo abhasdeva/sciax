@@ -79,17 +79,16 @@ The function and the point are two arguments with different shapes:
 
 ```{code-cell}
 f = argument(0, shape=50)
-x = argument(1, shape=1)
+x = argument(1)
 
 branch = nn.linear(tanh(nn.linear(f, 40)), 40)
 trunk = tanh(nn.linear(tanh(nn.linear(x, 40)), 40))
-G = x[0] * sum(branch * trunk)
+G = x * sum(branch * trunk)
 
 nn.init(G, seed=0)
 ```
 
-`x` has the shape 1 instead of `()`, because `nn.linear` needs an array as its input.
-`x[0]` is the number itself.
+`branch * trunk` has 40 numbers for each $f$ and $x$, and `sum` adds them up.
 
 ## Every function with every point
 
@@ -97,10 +96,8 @@ nn.init(G, seed=0)
 50 values:
 
 ```{code-cell}
-points = sensors[:, None]
-
-print(functions[0].shape, points.shape)
-print(G(functions[0], points).shape)
+print(functions[0].shape, sensors.shape)
+print(G(functions[0], sensors).shape)
 ```
 
 For the training, each of the 200 functions is combined with each of the 50 points. An
@@ -110,8 +107,8 @@ points become its columns, by the same rules as in NumPy:
 ```{code-cell}
 rows = functions[:, None, :]
 
-print(rows.shape, points.shape)
-print(G(rows, points).shape)
+print(rows.shape, sensors.shape)
+print(G(rows, sensors).shape)
 ```
 
 Without the additional axis, 200 functions and 50 points would not fit together. In a
@@ -125,15 +122,14 @@ the functions, but not their integrals. The points are the sensors, where the va
 $f$ are known:
 
 ```{code-cell}
-F = argument(0)
-P = argument(1)
-values = argument(2)
+value = argument(2)  # the value of f at x
 
-loss = mean((D(G, x[0])(F, P) - values) ** 2)
+loss = mean((D(G, x) - value) ** 2)
 ```
 
-The derivative is taken with respect to `x[0]`, while the function `f` is fixed. The
-training loop has the same form as in the other examples:
+The derivative is taken with respect to `x`, while the function `f` is fixed. The mean
+goes over the whole table, which means every function at every point. The training loop
+has the same form as in the other examples:
 
 ```{code-cell}
 params = arrays(G)
@@ -142,13 +138,13 @@ direction = optim.adam(params)
 
 for n in range(3001):
     if n % 1000 == 0:
-        print(f"Step {n:4d}: loss {loss(rows, points, functions):.6f}")
-    params.value -= 0.003 * direction(grad(rows, points, functions))
+        print(f"Step {n:4d}: loss {loss(rows, sensors, functions):.6f}")
+    params.value -= 0.003 * direction(grad(rows, sensors, functions))
 ```
 
 If the integrals are known, for example from measurements or simulations, they can be
-used instead. The loss is then `mean((G(F, P) - values) ** 2)`, with the integrals as
-`values`.
+used instead. The loss is then `mean((G - value) ** 2)`, with the integrals as the
+values.
 
 ## Application to new functions
 
@@ -164,7 +160,7 @@ examples = {
 }
 
 for name, (new_function, integral) in examples.items():
-    output = G(new_function, points)
+    output = G(new_function, sensors)
     error = np.linalg.norm(output - integral) / np.linalg.norm(integral)
     print(f"{name:8s} error {error:.1%}")
     plt.plot(sensors, output, label=name)
@@ -180,8 +176,8 @@ Each evaluation takes a single call and no training. The accuracy depends on the
 training data: functions that differ strongly from it, for example because they change
 faster, have larger errors.
 
-Other operators only need a different equation. Adding `G(F, P)` to the derivative in
-the loss, for example, gives the solution of $u' + u = f$ with $u(0) = 0$.
+Other operators only need a different equation. Adding `G` to the derivative in the
+loss, for example, gives the solution of $u' + u = f$ with $u(0) = 0$.
 
 DeepONets were introduced by [Lu et al.](https://arxiv.org/abs/1910.03193), and their
 training with an equation by [Wang et al.](https://arxiv.org/abs/2103.10974)

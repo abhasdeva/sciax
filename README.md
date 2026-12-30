@@ -20,7 +20,7 @@ from sciax import derivative as D
 # A small network that gives one number at each point (x, t)
 p = argument(shape=2)
 x, t = p
-network = nn.linear(tanh(nn.linear(p, 16)), shape=())
+network = nn.linear(tanh(nn.linear(p, 16)))
 nn.init(network, seed=0)
 
 # The heat equation, with an unknown constant k
@@ -60,17 +60,14 @@ The inputs of a function are created with `argument`, and expressions are built 
 ```python
 from sciax import argument, derivative, sin
 
-x = argument(0, shape=())       # the first input, a single number
-t = argument(1, shape=())       # the second input
+x = argument(0)                 # the first input, a single number
+t = argument(1)                 # the second input
 u = x * t + sin(x)
 
 u(3.0, 5.0)                     # 15.14112
 derivative(u, wrt=x)(3.0, 5.0)  # 4.0100074
 u(x, 0.0)                       # a new function of x, with t = 0
 u([1.0, 3.0], [2.0, 5.0])       # two points at once
-
-# The slope at each point, because x and t have the shape of a single number
-derivative(u, wrt=x)([1.0, 3.0], [2.0, 5.0])
 ```
 
 ## Training a network
@@ -79,23 +76,21 @@ derivative(u, wrt=x)([1.0, 3.0], [2.0, 5.0])
 from sciax import argument, array, arrays, derivative, jit, mean, nn
 
 # The model is a function of one input point with 2 numbers
-x = argument(shape=2)
+x = argument(0, shape=2)
 layer1 = nn.linear(x, 8)
-layer2 = nn.linear(nn.relu(layer1), 1)
+layer2 = nn.linear(nn.relu(layer1))
 model = nn.sigmoid(layer2)
 nn.init(model, seed=42)
 
-# The loss is a function of a whole dataset, so its inputs have no shape.
-# model(X) applies the model to every point in it
-X = argument(0)
-Y = argument(1)
-loss = mean((model(X) - Y) ** 2)
+# The model gives a single number for each point, so mean goes over all points
+y = argument(1)
+loss = mean((model - y) ** 2)
 
 params = arrays(model)  # all the weights, as one vector
 grad = jit(derivative(loss, wrt=params))  # sciax's jit, since jax.jit keeps old weights
 
 inputs = array([[0, 0], [0, 1], [1, 0], [1, 1]])
-targets = array([[0], [1], [1], [0]])
+targets = array([0, 1, 1, 0])
 for _ in range(1000):
     params.value -= 0.5 * grad(inputs, targets)
 

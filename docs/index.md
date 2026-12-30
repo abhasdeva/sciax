@@ -19,25 +19,24 @@ from sciax import argument, arrays, mean, nn, optim, tanh
 from sciax import derivative as D
 
 # The solution contains a network, and has the value 1 at t = 0
-t = argument(shape=1)
-network = nn.linear(tanh(nn.linear(t, 16)), shape=())
+t = argument()
+network = nn.linear(tanh(nn.linear(t, 16)))
 nn.init(network, seed=0)
-u = 1 + t[0] * network
+u = 1 + t * network
 
 # The equation, which is satisfied where the residual is zero
-residual = D(u, t[0]) + 2 * u
+residual = D(u, t) + 2 * u
 
 # Training makes the residual small at 50 points
-points = argument()
-loss = mean(residual(points) ** 2)
+loss = mean(residual**2)
 params = arrays(network)
 step = optim.ssbroyden(loss, params)
 
-times = np.linspace(0, 1, 50)[:, None]
+times = np.linspace(0, 1, 50)
 for _ in range(100):
     params.value -= step(times)
 
-print("network:", u([0.5]))
+print("network:", u(0.5))
 print("exact:  ", np.exp(-1.0))
 ```
 

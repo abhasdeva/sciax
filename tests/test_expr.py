@@ -11,7 +11,7 @@ from sciax import Expr, argument, array, cos, derivative, exp, mean, sin
 
 def make_function():
     """Return u(x, t) = x*t + sin(x) and its two inputs, each a single number."""
-    x, t = argument(0, shape=()), argument(1, shape=())
+    x, t = argument(0), argument(1)
     return x * t + sin(x), x, t
 
 
@@ -52,7 +52,7 @@ def test_batch_with_a_single_number():
 
 def test_batches_are_broadcast():
     """Batches of shapes (4, 1) and (3,) combine to a 4x3 table, as in NumPy."""
-    x, t = argument(0, shape=()), argument(1, shape=())
+    x, t = argument(0), argument(1)
     result = (x * t)(np.ones((4, 1)), np.arange(3.0))
     assert_allclose(result, np.tile(np.arange(3.0), (4, 1)))
 
@@ -73,7 +73,7 @@ def test_batches_of_different_shapes(shapes):
 
     The values differ, so that mixing up two axes would change the result.
     """
-    x, y, z = (argument(i, shape=()) for i in range(3))
+    x, y, z = (argument(i) for i in range(3))
     values = [np.random.default_rng(i).normal(size=s) for i, s in enumerate(shapes)]
     a, b, c = values
     f = sin(x) * y + z
@@ -86,7 +86,7 @@ def test_batches_of_different_shapes(shapes):
 
 def test_table_of_points():
     """Points with several numbers can be combined with other inputs in a table."""
-    x, p = argument(0, shape=()), argument(1, shape=2)
+    x, p = argument(0), argument(1, shape=2)
     a, b = np.array([[1.0], [2.0], [3.0]]), np.array([[1.0, 5.0], [2.0, 7.0]])
     expected = a * (b[:, 0] - b[:, 1])
     assert_allclose((x * (p[0] - p[1]))(a, b), expected)
@@ -104,7 +104,7 @@ def test_nothing_is_repeated_in_a_table():
         jax.debug.callback(lambda v: seen.append(float(v)), value)
         return value
 
-    x, t = argument(0, shape=()), argument(1, shape=())
+    x, t = argument(0), argument(1)
     result = (Expr(record, (x,)) * t)(np.array([[1.0], [2.0]]), np.arange(5.0))
     jax.effects_barrier()
     assert_allclose(result, np.outer([1, 2], np.arange(5)))
@@ -122,7 +122,7 @@ def test_skipped_position_still_takes_a_value():
 
     The first one is ignored, so it can be None.
     """
-    t = argument(1, shape=())
+    t = argument(1)
     assert_allclose((t**2)(None, 3.0), 9)
     with pytest.raises(TypeError, match="expected 2 values, got 1"):
         (t**2)(3.0)
@@ -140,7 +140,7 @@ def test_replace_the_second_input():
 def test_replace_the_first_input():
     """A new input with position 0 turns the second input into the only one."""
     u, _, _ = make_function()
-    assert_allclose(u(2.0, argument(shape=()))(5.0), 10 + np.sin(2), rtol=1e-6)
+    assert_allclose(u(2.0, argument())(5.0), 10 + np.sin(2), rtol=1e-6)
 
 
 def test_swap_inputs():
@@ -151,23 +151,58 @@ def test_swap_inputs():
 
 def test_combine_separate_functions():
     """Functions with their own inputs can be added if both get the same one."""
-    f, g = sin(argument(shape=())), cos(argument(shape=()))
-    x = argument(shape=())
+    f, g = sin(argument()), cos(argument())
+    x = argument()
     assert_allclose((f(x) + g(x))(1.0), np.sin(1) + np.cos(1), rtol=1e-6)
 
 
-def test_function_of_a_point_applied_to_a_dataset():
-    """`product(X)` applies a function of one point to every point of a dataset.
+def make_loss():
+    """Return the mean of (x**2 - y)**2, a function of two inputs."""
+    x, y = argument(0), argument(1)
+    return mean((x**2 - y) ** 2)
 
-    This is how models are used in losses. The products are 2 and 12, the targets 2 and
-    10, so the mean squared error is (0 + 4) / 2.
+
+def test_replace_the_inputs_of_a_loss():
+    """A loss still goes over all points if its inputs are replaced.
+
+    With the numbers of a point as inputs, the errors are 1 - 2 and 9 - 5.
     """
     p = argument(shape=2)
-    product = p[0] * p[1]
-    X, Y = argument(0), argument(1)
-    loss = mean((product(X) - Y) ** 2)
-    data = np.array([[1.0, 2.0], [3.0, 4.0]])
-    assert_allclose(loss(data, np.array([2.0, 10.0])), 2)
+    loss = make_loss()(p[0], p[1])
+    assert_allclose(loss([[1.0, 2.0], [3.0, 5.0]]), (1 + 16) / 2)
+
+
+def test_combine_separate_losses():
+    """Losses with their own inputs can be added if both get the same ones."""
+    x, y = argument(0), argument(1)
+    total = make_loss()(x, y) + make_loss()(y, x)
+    assert_allclose(total([1.0, 3.0], [2.0, 5.0]), (1 + 16) / 2 + (9 + 22**2) / 2)
+
+
+def test_replace_only_the_targets_of_a_loss():
+    """With fixed targets, the loss is a function of the inputs only."""
+    loss = make_loss()(argument(), np.array([2.0, 5.0]))
+    assert_allclose(loss([1.0, 3.0]), (1 + 16) / 2)
+
+
+def test_apply_a_function_to_every_point_of_an_input():
+    """An input can hold several points, and a function is applied to each of them.
+
+    The three points are one input here, so a formula can combine them in any way. A
+    batch of such inputs works as for any other shape.
+    """
+    p = argument(shape=2)
+    products = (p[0] * p[1])(argument(shape=(3, 2)))
+    data = np.array([[1.0, 2.0], [3.0, 4.0], [5.0, 6.0]])
+    assert_allclose(products(data), [2, 12, 30])
+    assert_allclose((products[2] - products[0])([data, 2 * data]), [28, 112])
+
+
+def test_replace_an_input_with_a_function_of_the_wrong_shape():
+    """A single number can't take the place of a point, which gives an error right away."""
+    p = argument(shape=2)
+    with pytest.raises(TypeError, match=r"must be points of shape \(2,\)"):
+        (p[0] * p[1])(argument())
 
 
 def test_replaced_value_must_be_one_point():
@@ -180,14 +215,16 @@ def test_replaced_value_must_be_one_point():
 # Building
 
 
-@pytest.mark.parametrize("shape", [None, 2])
-def test_same_position_twice(shape):
+@pytest.mark.parametrize(
+    "make", [argument, lambda: argument(shape=2)[0], lambda: mean(argument())]
+)
+def test_same_position_twice(make):
     """An expression can't contain two different inputs with the same position.
 
     Without this check, writing `argument(0)` twice by mistake would give wrong results.
     """
     with pytest.raises(ValueError, match="same position"):
-        _ = argument(0, shape=shape)[0] + argument(0)
+        _ = make() + argument()
 
 
 def test_operators():
@@ -209,7 +246,7 @@ def test_operators():
 
 def test_own_operation():
     """`Expr` turns any JAX function into an operation."""
-    x = argument(shape=())
+    x = argument()
     g = Expr(lambda v: jnp.stack([v, v**2]), (x,))
     assert_allclose((g[0] + exp(g[1]))(2.0), 2 + np.exp(4), rtol=1e-6)
 
@@ -226,7 +263,7 @@ def test_shared_parts_are_computed_once():
     Here every step uses the previous result twice. Computing both separately would take
     2**60 steps, and the test would never finish.
     """
-    x = argument(shape=())
+    x = argument()
     total = x
     for _ in range(60):
         total = total + total
@@ -238,7 +275,7 @@ def test_shared_parts_are_computed_once():
 
 def test_equal_formulas():
     """Equal formulas of the same input are equal."""
-    x = argument(shape=())
+    x = argument()
     assert sin(x) == sin(x)
     assert sin(x) != cos(x)
 
@@ -269,7 +306,7 @@ def test_unpacked_items_follow_the_array():
     """Unpacking an array gives expressions that use its current value."""
     k = array([10.0, 20.0, 30.0])
     a, _, c = k
-    f = a * argument(shape=()) + c
+    f = a * argument() + c
     k.value = [1.0, 2.0, 3.0]
     assert_allclose(f(5.0), 8)
 

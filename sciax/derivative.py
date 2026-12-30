@@ -6,7 +6,7 @@ import jax
 import jax.numpy as jnp
 from jax.flatten_util import ravel_pytree
 
-from .argument import Argument, Component
+from .argument import AllPoints, Argument, Component
 from .array import ArrayValue, ArrayVector
 from .expr import Expr, ExprT, Function, walk
 
@@ -32,10 +32,12 @@ def derivative(
         f: Expression to differentiate, such as a function or a loss.
         wrt: What to differentiate with respect to, or a sequence of these. An
             argument of the function gives the gradient, and one of its components
-            gives that partial derivative. An array gives the derivative with
-            respect to its value, which must be floating-point, and `arrays` gives
-            one for all the numbers it joins. Any other subexpression is treated as
-            an independent variable.
+            gives that partial derivative. For a sum or mean over the points, such as
+            a loss, this is the derivative with respect to every point passed. An
+            array gives the derivative with respect to its value, which must be
+            floating-point, and `arrays` gives one for all the numbers it joins. Any
+            other subexpression is treated as an independent variable, unless it is
+            inside a sum or mean over the points.
         mode: Forward- or reverse-mode differentiation. Both give the same
             result, but reverse is usually faster if f has fewer outputs than wrt
             has numbers.
@@ -50,16 +52,18 @@ def derivative(
     Raises:
         TypeError: If f is not an expression, or wrt contains an array of integers.
         ValueError: If f doesn't contain an array or subexpression in wrt, or wrt
-            contains a different argument with the same position as one in f.
+            contains a different argument with the same position as one in f. Also if f
+            uses an argument in wrt both for single points and in a sum or mean over the
+            points, as `x - mean(x)` does.
 
     Example:
-        x = argument(shape=())
+        x = argument(0)
+        y = argument(1)
         k = array(1.0)
         u = exp(-k*x)
         derivative(u, wrt=x)(2.0)
 
-        X, Y = argument(0), argument(1)
-        loss = mean((u(X) - Y)**2)
+        loss = mean((u - y)**2)
         k.value -= 0.1 * derivative(loss, wrt=k)(inputs, targets)
     """
     if not isinstance(f, Expr):
@@ -68,25 +72,42 @@ def derivative(
             "use argument(0), argument(1), ... for the inputs of a function"
         )
     selected = [wrt] if isinstance(wrt, Expr) else list(wrt)
+    # Whether f has one value for all points, such as a loss.
+    is_total = isinstance(f, Function) and not f._uses_single_points
     # What to differentiate with respect to first, to get the result for each wrt.
-    sources = [
-        w.args
-        if isinstance(w, ArrayVector)
-        else (w.argument if isinstance(w, Component) else w,)
-        for w in selected
-    ]
+    sources: list[tuple[Expr, ...]] = []
+    for w in selected:
+        if isinstance(w, ArrayVector):
+            sources.append(w.args)
+            continue
+        source = w.argument if isinstance(w, Component) else w
+        if isinstance(source, Argument):
+            in_total = source._all_points in f._variables
+            if in_total and source in f._variables:
+                raise ValueError(
+                    "the derivative with respect to a point is ambiguous, because the "
+                    "function also contains a sum or mean over all points"
+                )
+            if in_total or is_total:
+                source = source._all_points
+        sources.append((source,))
     targets = list(dict.fromkeys(itertools.chain(*sources)))
     nodes = walk(f)
     for target in targets:
-        if not isinstance(target, Argument) and target not in nodes:
-            raise ValueError("wrt doesn't appear in the expression")
+        if not isinstance(target, (Argument, AllPoints)) and target not in nodes:
+            message = "wrt doesn't appear in the expression"
+            if isinstance(target, Function):
+                message += ", at least not outside of a sum or mean over the points"
+            raise ValueError(message)
         if isinstance(target, ArrayValue) and not jnp.issubdtype(
             target.value.dtype, jnp.floating
         ):
             raise TypeError(f"can't differentiate with respect to {target.value.dtype}")
 
     leaves = dict.fromkeys(
-        n for n in (*targets, *nodes) if isinstance(n, (Argument, ArrayValue))
+        n
+        for n in (*targets, *nodes)
+        if isinstance(n, (Argument, AllPoints, ArrayValue))
     )
     # Leaves don't depend on each other, so they share one computation. Other
     # subexpressions may contain another target and need one each.

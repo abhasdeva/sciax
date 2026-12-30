@@ -15,19 +15,19 @@ class Argument(Function):
 
     Attributes:
         position: Position among the arguments of a function, starting at 0.
-        shape: Array shape of one point, or None if the argument is a whole array
-            of any shape.
+        shape: Array shape of one point, which is () for a single number.
     """
 
-    def __init__(self, position: int, shape: tuple[int, ...] | None) -> None:
+    def __init__(self, position: int, shape: tuple[int, ...]) -> None:
         """Create the argument at a position."""
         # op belongs to this instance, so arguments are equal only to themselves.
         super().__init__(self._point)
         self.position = position
-        self.shape = shape
+        self.shape: tuple[int, ...] = shape
         self._variables = (self,)
-        size = shape[0] if shape is not None and len(shape) == 1 else 0
+        size = shape[0] if len(shape) == 1 else 0
         self._components = tuple(Component(self, i) for i in range(size))
+        self._all_points = AllPoints(self)
 
     def __iter__(self) -> Iterator["Component"]:
         if not self._components:
@@ -43,30 +43,38 @@ class Argument(Function):
             return self._components[idx]
         return Component(self, idx)
 
+    def batch(self, shape: tuple[int, ...]) -> tuple[int, ...]:
+        """Return the batch axes of a value with this shape, which come first.
+
+        Args:
+            shape: Shape of one point, or of a batch of points with extra leading axes.
+
+        Raises:
+            TypeError: If the last axes don't match the shape of one point.
+        """
+        ndim = len(shape) - len(self.shape)
+        if ndim < 0 or shape[ndim:] != self.shape:
+            raise TypeError(
+                f"argument {self.position} must be points of shape {self.shape}, "
+                f"got a value of shape {shape}"
+            )
+        return shape[:ndim]
+
     def points(self, value: Any) -> jax.Array:
         """Turn the value passed for this argument into an array of points.
 
         Args:
-            value: One point, or a batch of points with extra leading axes. If
-                `shape` is None, an array of any shape.
+            value: One point, or a batch of points with extra leading axes.
 
         Returns:
             An array of shape `(*batch, *shape)`. Integers are converted to
-            floating-point numbers so that the result can be differentiated. If
-            `shape` is None, the array is returned unchanged.
+            floating-point numbers so that the result can be differentiated.
 
         Raises:
             TypeError: If the value doesn't match `shape`.
         """
         points = jnp.asarray(value)
-        if self.shape is None:
-            return points
-        batch_ndim = points.ndim - len(self.shape)
-        if batch_ndim < 0 or points.shape[batch_ndim:] != self.shape:
-            raise TypeError(
-                f"argument {self.position} must be points of shape {self.shape}, "
-                f"got an array of shape {points.shape}"
-            )
+        self.batch(points.shape)
         return points.astype(jnp.result_type(points, float))
 
     def _point(self, value: Any) -> jax.Array:
@@ -78,6 +86,31 @@ class Argument(Function):
                 f"got shape {point.shape}"
             )
         return point
+
+
+class AllPoints(Function):
+    """All the points passed for an argument, as one array with the batch axes first.
+
+    A sum or mean over the points contains it in place of the argument.
+
+    Attributes:
+        argument: The argument that the points are passed for.
+        position: Position of that argument.
+        shape: None, because the number of points is not fixed.
+    """
+
+    def __init__(self, argument: Argument) -> None:
+        """Create the array of all points of an argument."""
+        # As for an argument, op belongs to this instance.
+        super().__init__(self.points)
+        self.argument = argument
+        self.position = argument.position
+        self.shape: None = None
+        self._variables = (self,)
+
+    def points(self, value: Any) -> jax.Array:
+        """Turn the value passed for the argument into an array of points."""
+        return self.argument.points(value)
 
 
 class Component(Function):
@@ -95,9 +128,7 @@ class Component(Function):
         self.index = index
 
 
-def argument(
-    position: int = 0, shape: int | tuple[int, ...] | None = None
-) -> Argument:
+def argument(position: int = 0, shape: int | tuple[int, ...] = ()) -> Argument:
     """Create the argument at a position of a function.
 
     Expressions built from arguments are functions, which are called with one value
@@ -105,15 +136,18 @@ def argument(
     contain two arguments with the same position. To combine functions that were
     defined separately, call them with the same argument first: `f(x) + g(x)`.
 
+    An argument is one point, which is a single number unless it has a shape. To pass
+    several points at once, use an array with extra leading axes. The function and its
+    derivatives are then computed for each point separately. Only `sum` and `mean` can
+    combine different points. Any other formula that combines them needs an argument that
+    contains all of them, such as `argument(shape=(20, 2))` for 20 points in R^2.
+
     Args:
         position: Position among the arguments, starting at 0, which is the default
             for functions of one argument. A function that contains only the
             argument at position 1 still takes two arguments.
-        shape: Shape of one point, where a whole number n means a point in R^n and
-            `()` means a single number. Extra leading axes of the value passed are
-            then a batch, and the function and its derivatives are computed for
-            each point separately. By default, the argument is a whole array of any
-            shape, such as a dataset, and has no batch.
+        shape: Shape of one point, where a whole number n means a point in R^n. By
+            default, the point is a single number.
 
     Returns:
         The argument, which is itself a function. If its shape is (n,), unpack it to
@@ -123,30 +157,27 @@ def argument(
         ValueError: If position is negative or a size in shape is less than 1.
 
     Example:
-        p = argument(shape=2)            # the only argument, a point in R^2
-        f = p[0] * p[1]
-        f([3.0, 5.0])
-
-        x = argument(0, shape=())
-        t = argument(1, shape=())
+        x = argument(0)
+        t = argument(1)
         u = x*t + sin(x)
         u(3.0, 5.0)
         u(xs, 5.0)                       # xs has shape (100,)
         u(x, 0.0)                        # function of x, with t replaced by 0
         derivative(u, wrt=x)(xs, 5.0)    # partial derivative at each point
 
-        X = argument(0)
-        Y = argument(1)
-        loss = mean((model(X) - Y)**2)
-        loss(inputs, targets)
+        p = argument(0, shape=2)         # a point in R^2
+        y = argument(1)
+        f = p[0] * p[1]
+        f([3.0, 5.0])
+        loss = mean((f - y)**2)          # one number for all points
+        loss(points, targets)            # points has shape (100, 2)
     """
     if position < 0:
         raise ValueError(f"position must be at least 0, got {position}")
-    if shape is not None:
-        shape = (shape,) if isinstance(shape, int) else tuple(shape)
-        if any(size < 1 for size in shape):
-            raise ValueError(f"sizes must be at least 1, got shape {shape}")
+    shape = (shape,) if isinstance(shape, int) else tuple(shape)
+    if any(size < 1 for size in shape):
+        raise ValueError(f"sizes must be at least 1, got shape {shape}")
     return Argument(position, shape)
 
 
-__all__ = ["Argument", "Component", "argument"]
+__all__ = ["AllPoints", "Argument", "Component", "argument"]

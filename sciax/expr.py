@@ -8,7 +8,7 @@ import jax.numpy as jnp
 import numpy as np
 
 if TYPE_CHECKING:
-    from .argument import Argument
+    from .argument import AllPoints, Argument
 
 # The kind of an expression, for operations whose result is of the same kind.
 ExprT = TypeVar("ExprT", "Function", "Array", "Expr")
@@ -33,7 +33,7 @@ class Expr:
             and JAX arrays are stored as an `Array` whose value can't be set.
 
     Example:
-        x = argument(shape=())
+        x = argument()
         g = Expr(lambda v: jnp.stack([v, v**2]), (x,))
     """
 
@@ -75,10 +75,14 @@ class Expr:
         # Stored because computing it on demand revisits shared nodes repeatedly.
         self._hash = hash((id(op), self.args))
         # Distinct arguments this depends on, in order of appearance.
-        self._variables: tuple[Argument, ...] = tuple(
+        self._variables: tuple[Argument | AllPoints, ...] = tuple(
             dict.fromkeys(v for a in args if isinstance(a, Expr) for v in a._variables)
         )
-        positions = [v.position for v in self._variables]
+        # One point and all points of the same argument can be used together.
+        arguments = dict.fromkeys(
+            v if v.shape is not None else v.argument for v in self._variables
+        )
+        positions = [a.position for a in arguments]
         if len(set(positions)) < len(positions):
             raise ValueError(
                 "an expression can't contain different arguments with the same "
@@ -190,14 +194,15 @@ class Function(Expr):
 
         Args:
             *args: One value for each position up to the last one the function
-                contains. For an argument with a shape, extra leading axes are a
-                batch of points, and the batches of all arguments are broadcast
-                against each other. If any value is a `Function`, the values are
-                substituted for the arguments instead.
+                contains. Extra leading axes are a batch of points, and the batches of
+                all arguments are broadcast against each other. If any value is a
+                `Function`, the values are substituted for the arguments instead. The
+                value of that function can have extra leading axes too.
 
         Returns:
-            The value of the function as numbers, with any batch axes first. If any
-            value is a `Function`, a new function that contains it.
+            The value of the function as numbers, with any batch axes first. A sum or
+            mean over the points has one value for the whole batch. If any value is a
+            `Function`, a new function that contains it.
 
         Raises:
             TypeError: If the number of values is wrong, or a value doesn't match
@@ -207,42 +212,45 @@ class Function(Expr):
         count = max(v.position for v in self._variables) + 1
         if len(args) != count:
             raise TypeError(f"expected {count} values, got {len(args)}")
-        inputs = {v: args[v.position] for v in self._variables}
-        shapes = {v: v.shape for v in inputs if v.shape is not None}
+        inputs: dict[Argument | AllPoints, Any] = {}
+        has_batch = False
+        for v in self._variables:
+            a = args[v.position]
+            if isinstance(a, Function):
+                if v.shape is None:
+                    a = a._at_all_points()
+                elif v.batch(a._point_shape()):
+                    # A single value of a contains several points for this argument.
+                    has_batch = True
+            inputs[v] = a
         is_function = any(isinstance(a, Function) for a in inputs.values())
-        # A whole array passed for a point can be a batch, whose size isn't known yet.
-        has_batch = any(
-            isinstance(inputs[v], Function)
-            and any(u.shape is None for u in inputs[v]._variables)
-            for v in shapes
-        )
         if is_function and not has_batch:
             return self._replace(
                 {
-                    v: a if v not in shapes or isinstance(a, Expr) else Expr(v.op, (a,))
+                    v: a if isinstance(a, Expr) else Expr(v.op, (a,))
                     for v, a in inputs.items()
                 }
             )
 
+        # These are computed for one point at a time, and AllPoints for the whole batch.
+        single = [v for v in inputs if v.shape is not None]
         # The result depends on these too, so they must be part of its graph.
         leaves = [n for n in walk(self) if not n.args and n not in inputs]
 
         def evaluate(*values: Any) -> Any:
             known: dict[Expr, Any] = dict(zip((*inputs, *leaves), values))
             known.update({v: v.points(known[v]) for v in inputs})
-            batch = jnp.broadcast_shapes(
-                *(known[v].shape[: known[v].ndim - len(s)] for v, s in shapes.items())
-            )
+            batch = jnp.broadcast_shapes(*(v.batch(known[v].shape) for v in single))
 
             def at_point(*values: jax.Array) -> Any:
-                return self._evaluate({**known, **dict(zip(shapes, values))})
+                return self._evaluate({**known, **dict(zip(single, values))})
 
             # Go through one batch axis at a time. A value that stays the same along it is
             # held fixed instead of copied, so that everything that depends only on such
             # values is computed once, as in a table of all x and all t.
             points = [
-                known[v][(None,) * (len(batch) + len(s) - known[v].ndim)]
-                for v, s in shapes.items()
+                known[v][(None,) * (len(batch) + len(v.shape) - known[v].ndim)]
+                for v in single
             ]
             for axis in reversed(range(len(batch))):
                 fixed = [p.shape[axis] != batch[axis] for p in points]
@@ -255,6 +263,36 @@ class Function(Expr):
         return evaluate(
             *(a.value if isinstance(a, Array) else a for a in inputs.values())
         )
+
+    @property
+    def _uses_single_points(self) -> bool:
+        """Whether there is a value for each point, and not only one for all of them."""
+        return any(v.shape is not None for v in self._variables)
+
+    def _point_shape(self) -> tuple[int, ...]:
+        """Return the shape of the value for one point, without computing the value."""
+        dtype = jnp.result_type(float)
+        # The shape doesn't depend on how many points a sum or mean goes over.
+        points = [
+            jax.ShapeDtypeStruct(
+                v.shape if v.shape is not None else (1, *v.argument.shape), dtype
+            )
+            for v in self._variables
+        ]
+
+        def evaluate(*points: jax.Array) -> jax.Array:
+            return self._evaluate(dict(zip(self._variables, points)))
+
+        return jax.eval_shape(evaluate, *points).shape
+
+    def _at_all_points(self) -> Function:
+        """Return the values at all the points passed, with the batch axes first."""
+        if not self._uses_single_points:
+            return self
+        points: list[Any] = [None] * (max(v.position for v in self._variables) + 1)
+        for v in self._variables:
+            points[v.position] = v if v.shape is None else v._all_points
+        return self(*points)
 
 
 class Array(Expr):

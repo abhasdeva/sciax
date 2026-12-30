@@ -9,9 +9,8 @@ from numpy.testing import assert_allclose
 from sciax import argument, array, derivative, jit, mean, nn
 
 
-def make_network():
-    """Create a small network with two layers and random weights."""
-    p = argument(shape=2)
+def make_network(p):
+    """Create a small network with two layers and random weights for the input p."""
     layer1 = nn.linear(p, 8)
     layer2 = nn.linear(nn.relu(layer1), 3)
     model = nn.sigmoid(layer2)
@@ -40,8 +39,8 @@ def make_data(count):
 @pytest.mark.parametrize("count", [4, 7])
 def test_loss(count):
     """The loss is the same as in plain JAX, for any number of points."""
-    model, layer1, layer2 = make_network()
-    loss = mean((model(argument(0)) - argument(1)) ** 2)
+    model, layer1, layer2 = make_network(argument(shape=2))
+    loss = mean(mean((model - argument(1, shape=3)) ** 2))
     weights = [layer1.w.value, layer1.b.value, layer2.w.value, layer2.b.value]
     data = make_data(count)
     assert_allclose(loss(*data), loss_in_jax(weights, *data), rtol=1e-5)
@@ -50,10 +49,10 @@ def test_loss(count):
 @pytest.mark.parametrize("compiled", [False, True])
 def test_gradients(compiled):
     """The gradients for weights, inputs, and targets are the same as in plain JAX."""
-    model, layer1, layer2 = make_network()
-    X, Y = argument(0), argument(1)
+    x, y = argument(0, shape=2), argument(1, shape=3)
+    model, layer1, layer2 = make_network(x)
     params = [layer1.w, layer1.b, layer2.w, layer2.b]
-    gradients = derivative(mean((model(X) - Y) ** 2), [*params, X, Y])
+    gradients = derivative(mean(mean((model - y) ** 2)), [*params, x, y])
     if compiled:
         gradients = jit(gradients)
     data = make_data(4)
@@ -66,25 +65,35 @@ def test_gradients(compiled):
 
 @pytest.mark.parametrize("shape", [(), (8,)])
 def test_output_shape(shape):
-    """`shape=()` gives one number for each point, and `shape=8` gives 8 numbers.
-
-    With `shape=()`, the output can be compared with a plain list of targets.
-    """
+    """`shape=()` gives one number for each point, and `shape=8` gives 8 numbers."""
     layer = nn.linear(argument(shape=2), shape)
     assert layer.w.value.shape == (2, *shape)
     assert layer.b.value.shape == shape
     assert layer(np.ones((5, 2))).shape == (5, *shape)
 
 
+def test_output_is_a_single_number_by_default():
+    """Without a shape, the output can be compared with a plain list of targets."""
+    layer = nn.linear(argument(shape=2))
+    assert layer(np.ones((5, 2))).shape == (5,)
+
+
+def test_input_of_a_single_number():
+    """A single number is one feature, so the layer computes x*w + b."""
+    layer = nn.linear(argument(), 3)
+    layer.w.value, layer.b.value = [[1.0, 2.0, 3.0]], [0.5, 0.0, 0.0]
+    assert_allclose(layer([2.0, 4.0]), [[2.5, 4, 6], [4.5, 8, 12]])
+
+
 def test_init_limits():
     """Random weights lie between -1/sqrt(n) and 1/sqrt(n) for n input numbers."""
-    _, layer1, _ = make_network()
+    _, layer1, _ = make_network(argument(shape=2))
     assert 0 < np.abs(layer1.w.value).max() <= 2**-0.5
 
 
 def test_init_seed():
     """The same seed gives the same weights again, and another seed gives others."""
-    model, layer1, _ = make_network()
+    model, layer1, _ = make_network(argument(shape=2))
     first = layer1.w.value
     nn.init(model, seed=1)
     assert not np.allclose(layer1.w.value, first)
@@ -95,7 +104,7 @@ def test_init_seed():
 def test_init_keeps_other_arrays():
     """`nn.init` only changes weights of layers, not arrays made by the user."""
     k = array(3.0)
-    nn.init(k * nn.linear(argument(shape=2), shape=()), seed=0)
+    nn.init(k * nn.linear(argument(shape=2)), seed=0)
     assert_allclose(k.value, 3)
 
 
@@ -121,18 +130,6 @@ def test_linear_needs_a_function():
     """A layer without an input would only give constants."""
     with pytest.raises(TypeError, match="function"):
         nn.linear(array([1.0, 2.0]), 3)
-
-
-def test_linear_needs_the_number_of_features():
-    """The weights are created right away, so the size of the input must be known."""
-    with pytest.raises(ValueError, match="number of features"):
-        nn.linear(argument(), 3)
-
-
-def test_linear_needs_an_array_of_features():
-    """A single number can't be multiplied by a matrix, so it needs `shape=1`."""
-    with pytest.raises(ValueError, match="array of features"):
-        nn.linear(argument(shape=()), 3)
 
 
 def test_linear_output_has_at_most_one_axis():

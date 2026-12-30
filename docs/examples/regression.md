@@ -12,7 +12,7 @@ model does not have to be rebuilt or passed its parameters after an update. This
 covers
 
 - `array`, which creates parameters,
-- arguments without a shape, for functions of a whole dataset,
+- `mean`, for functions of a whole dataset,
 - `derivative` with respect to parameters, and `arrays`, which joins them,
 - `jit`, which compiles a function,
 - updates through `.value`.
@@ -59,7 +59,7 @@ from sciax import argument, array, arrays, derivative, exp, jit, mean
 a = array(0.0)
 b = array(0.0)
 
-x = argument(shape=())
+x = argument(0)
 model = a * exp(-b * x)
 ```
 
@@ -77,23 +77,19 @@ a.value = 0.0
 
 ## Losses as functions of the data
 
-An argument with a shape is a single point, and an argument without a shape is a whole
-array of any size. A loss depends on the **whole dataset**, so its arguments have no
-shape. The mean squared error between model and data is
+The loss is the mean squared error between the model and the data. Its second argument
+`y` is the value measured at the time `x`:
 
 ```{code-cell}
-X = argument(0)  # all the times
-Y = argument(1)  # all the measured values
+y = argument(1)
 
-loss = mean((model(X) - Y) ** 2)
+loss = mean((model - y) ** 2)
 print(loss(times, measured))
 ```
 
-:::{important}
-The loss contains `model(X)`, not `model`. `model` is a function of one point `x`, and
-`model(X)` applies it to every point in the dataset, so that each prediction is
-compared with its own measurement.
-:::
+`(model - y) ** 2` is a single number for each measurement. `mean` averages these numbers
+over all the measurements in the call, so the loss is one number. It can be called with
+any number of measurements.
 
 ## Gradients with respect to parameters
 
@@ -177,6 +173,6 @@ print(model(4.0))
 |---|---|
 | Create parameters | `a = array(0.0)` |
 | Write the model | `model = a * exp(-b * x)` |
-| Write the loss | `loss = mean((model(X) - Y) ** 2)` |
+| Write the loss | `loss = mean((model - y) ** 2)` |
 | Differentiate and compile | `grad = jit(derivative(loss, wrt=params))` |
 | Update the parameters | `params.value -= rate * grad(inputs, targets)` |

@@ -12,7 +12,7 @@ class Linear(Function):
 
     Attributes:
         w: Weights, an array of shape (in_features, *shape), where shape is the shape
-            of the output.
+            of the output. A single number as the input is one feature.
         b: Biases, an array with the shape of the output.
     """
 
@@ -23,7 +23,7 @@ class Linear(Function):
         self.b = b
 
 
-def linear(expr: Expr, shape: int | tuple[int, ...]) -> Linear:
+def linear(expr: Expr, shape: int | tuple[int, ...] = ()) -> Linear:
     """Apply a linear layer, `expr @ w + b`.
 
     The weights start at zero, which can't be trained in networks with several
@@ -31,23 +31,22 @@ def linear(expr: Expr, shape: int | tuple[int, ...]) -> Linear:
     1/sqrt(in_features).
 
     Args:
-        expr: Input of the layer, a function of arguments with a shape. For each
-            point, its value must be an array whose last axis holds the input features.
+        expr: Input of the layer, a function. Its value for one point is an array whose
+            last axis holds the input features, or a single number.
         shape: Shape of the output for each point, where a whole number n means an
-            array of n numbers and `()` means a single number.
+            array of n numbers. By default, the output is a single number.
 
     Returns:
         The output of the layer. Its weights are its attributes `w` and `b`.
 
     Raises:
         TypeError: If expr doesn't contain arguments.
-        ValueError: If shape has more than one axis, the value of expr is a single
-            number, or an argument in it has no shape.
+        ValueError: If shape has more than one axis.
 
     Example:
         x = argument(shape=2)
         layer1 = nn.linear(x, 8)
-        layer2 = nn.linear(tanh(layer1), 1)
+        layer2 = nn.linear(tanh(layer1))
         nn.init(layer2, seed=0)
         params = [layer1.w, layer1.b, layer2.w, layer2.b]
     """
@@ -57,25 +56,10 @@ def linear(expr: Expr, shape: int | tuple[int, ...]) -> Linear:
     if len(shape) > 1:
         raise ValueError(f"the output can have at most one axis, got shape {shape}")
 
-    def evaluate(*points: jax.Array) -> jax.Array:
-        return expr._evaluate(dict(zip(expr._variables, points)))
-
-    # Trace one point to get the shape without computing any values.
-    dtype = jnp.result_type(float)
-    points = []
-    for v in expr._variables:
-        if v.shape is None:
-            raise ValueError(
-                "linear needs to know the number of features; give the argument a "
-                f"shape, such as argument({v.position}, shape=2)"
-            )
-        points.append(jax.ShapeDtypeStruct(v.shape, dtype))
-    in_shape = jax.eval_shape(evaluate, *points).shape
+    in_shape = expr._point_shape()
     if not in_shape:
-        raise ValueError(
-            "linear needs an array of features, got a single number; "
-            "for one input number, use argument(shape=1)"
-        )
+        # A single number is one feature.
+        expr, in_shape = Expr(jnp.atleast_1d, (expr,)), (1,)
     in_features = in_shape[-1]
     bound = in_features**-0.5
 

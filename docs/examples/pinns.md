@@ -59,7 +59,7 @@ so the conditions hold exactly, independently of the weights:
 ```{code-cell}
 hidden = tanh(nn.linear(p, 16))
 hidden = tanh(nn.linear(hidden, 16))
-network = nn.linear(hidden, shape=())
+network = nn.linear(hidden)
 nn.init(network, seed=0)
 
 u = sin(pi * x) + t * x * (1 - x) * network
@@ -90,17 +90,16 @@ The initial condition is satisfied, but the equation is not.
 ## Losses with derivatives
 
 The loss is the mean squared residual over a grid of points. No data is involved, so the
-points are its only argument. `grid` stands for all of them at once and has no shape:
+points are its only argument:
 
 ```{code-cell}
-grid = argument()
-loss = mean(residual(grid) ** 2)
+loss = mean(residual**2)
 
 grid_points = array([[i / 20, j / 20] for i in range(21) for j in range(21)])
 ```
 
-The derivatives in `residual` are taken at each point separately, also when it is applied
-to the whole grid. The training loop has the same form as in the other examples:
+The derivatives in `residual` are taken at each point separately, and `mean` goes over all
+the points in the call. The training loop has the same form as in the other examples:
 
 ```{code-cell}
 params = arrays(network)

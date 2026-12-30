@@ -89,9 +89,9 @@ def test_least_squares():
     inputs = rng.normal(size=(30, 3))
     targets = inputs @ [1.0, -2.0, 0.5] + 4 + rng.normal(size=30)
     weights, offset = array(np.zeros(3)), array(0.0)
-    X, Y = argument(0), argument(1)
+    x, y = argument(0, shape=3), argument(1)
     params = arrays(weights, offset)
-    step = optim.ssbroyden(mean((X @ weights + offset - Y) ** 2), params)
+    step = optim.ssbroyden(mean((x @ weights + offset - y) ** 2), params)
     for _ in range(30):
         params.value -= step(inputs, targets.tolist())
 
@@ -128,15 +128,15 @@ def test_never_increases_the_loss():
     near 1e-8, so the errors of the model are near 1e-4. Single precision gives them only
     to about 1e-7, which changes the loss by up to about 1e-10.
     """
-    x = argument(shape=1)
-    model = nn.linear(nn.sigmoid(nn.linear(x, 5)), shape=())
+    x, y = argument(0), argument(1)
+    model = nn.linear(nn.sigmoid(nn.linear(x, 5)))
     nn.init(model, seed=0)
-    X, Y = argument(0), argument(1)
-    loss = jit(mean((model(X) - Y) ** 2))
-    inputs = jnp.linspace(-1, 1, 20)[:, None]
-    targets = jnp.sin(3 * inputs[:, 0])
+    squared_error = mean((model - y) ** 2)
+    loss = jit(squared_error)
+    inputs = jnp.linspace(-1, 1, 20)
+    targets = jnp.sin(3 * inputs)
     params = arrays(model)
-    step = optim.ssbroyden(mean((model(X) - Y) ** 2), params)
+    step = optim.ssbroyden(squared_error, params)
     losses = [float(loss(inputs, targets))]
     for _ in range(150):
         params.value -= step(inputs, targets)
@@ -188,11 +188,11 @@ jax.config.update("jax_enable_x64", True)
 import numpy as np
 from sciax import argument, array, exp, mean, optim
 k = array(0.0)
-x = argument(0)
+x, y = argument(0), argument(1)
 times = np.linspace(0, 3, 20)
-step = optim.ssbroyden(mean((exp(-k * x) - np.exp(-0.7 * times)) ** 2), k)
+step = optim.ssbroyden(mean((exp(-k * x) - y) ** 2), k)
 for _ in range(30):
-    k.value -= step(times)
+    k.value -= step(times, np.exp(-0.7 * times))
 assert abs(float(k) - 0.7) < 1e-10, float(k)
 """
     subprocess.run([sys.executable, "-c", code], check=True)

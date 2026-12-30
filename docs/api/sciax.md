@@ -18,8 +18,7 @@
 (math-functions)=
 ## Math functions
 
-These work on functions, arrays, and numbers. They apply to each number separately,
-except for `sum` and `mean`, which combine all the numbers of an array into one.
+These work on functions, arrays, and numbers, and apply to each number separately.
 
 | Kind | Functions |
 |---|---|
@@ -29,7 +28,6 @@ except for `sum` and `mean`, which combine all the numbers of an array into one.
 | Powers and roots | `power`, `sqrt` |
 | Rounding and sign | `abs`, `sign`, `ceil`, `floor`, `round` |
 | Comparing two values | `maximum`, `minimum` |
-| Combining an array | `sum`, `mean` |
 
 The operators `+`, `-`, `*`, `/`, `**`, and `@` work too, where `@` is the matrix
 product.
@@ -39,7 +37,16 @@ product.
 Importing them replaces the built-in functions in that file.
 :::
 
+## Sums and means
+
+```{eval-rst}
+.. autofunction:: sciax.sum
+.. autofunction:: sciax.mean
+```
+
 ## Custom operations
+
+The operation of an `Expr` is applied to the values for one point.
 
 ```{eval-rst}
 .. autoclass:: sciax.Expr(op, args=())

@@ -49,7 +49,7 @@ def test_complex_numbers():
 def test_set_value():
     """After setting `a.value`, everything containing `a` uses the new value."""
     a = array(1.0)
-    f, double = a * argument(shape=()), a * 2
+    f, double = a * argument(), a * 2
     a.value = 3.0
     assert_allclose(f(2.0), 6)
     assert_allclose(double.value, 6)
@@ -58,7 +58,7 @@ def test_set_value():
 def test_subtract_from_value():
     """`a.value -= 0.5` changes the array, as in every training loop."""
     a = array(1.0)
-    f = a * argument(shape=())
+    f = a * argument()
     a.value -= 0.5
     assert_allclose(f(2.0), 1)
 
@@ -66,7 +66,7 @@ def test_subtract_from_value():
 def test_new_expression_leaves_the_array_alone():
     """`a - 0.5` is a new expression and changes nothing that exists already."""
     a = array(1.0)
-    f = a * argument(shape=())
+    f = a * argument()
     b = a - 0.5
     assert_allclose(b.value, 0.5)
     assert_allclose(f(1.0), 1)
@@ -139,7 +139,7 @@ def test_arrays_follows_each_array():
 def test_arrays_finds_each_array_once():
     """An array that appears several times in expressions is included once."""
     a, b = array(1.0), array(2.0)
-    x = argument(shape=())
+    x = argument()
     assert_allclose(arrays(a * x + a**2 * b, b).value, [1, 2])
 
 

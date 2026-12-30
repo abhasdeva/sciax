@@ -157,12 +157,11 @@ def array(
         ValueError: If value is not a single number and its shape is not shape.
 
     Example:
-        x = argument(shape=())
+        x = argument(0)
+        y = argument(1)
         k = array()
         model = exp(-k*x)
-
-        X, Y = argument(0), argument(1)
-        loss = mean((model(X) - Y)**2)
+        loss = mean((model - y)**2)
         grad = jit(derivative(loss, wrt=k))
         k.value -= 0.1 * grad(inputs, targets)
     """

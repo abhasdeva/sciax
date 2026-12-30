@@ -49,7 +49,7 @@ x, t = p
 hidden = p
 for _ in range(4):
     hidden = tanh(nn.linear(hidden, 20))
-network = nn.linear(hidden, shape=())
+network = nn.linear(hidden)
 nn.init(network, seed=0)
 
 u = -sin(pi * x) + t * (1 - x**2) * network
@@ -61,8 +61,7 @@ residual = D(u, t) + u * D(u, x) - nu * D(D(u, x), x)
 The loss is the mean squared residual:
 
 ```{code-cell}
-points = argument()
-loss = mean(residual(points) ** 2)
+loss = mean(residual**2)
 params = arrays(network)
 ```
 

@@ -14,7 +14,7 @@ def test_follows_changes():
     own version.
     """
     k = array(1.0)
-    f = jit(k * argument(shape=()))
+    f = jit(k * argument())
     assert_allclose(f(2.0), 2)
     k.value = 5.0
     assert_allclose(f(2.0), 10)
