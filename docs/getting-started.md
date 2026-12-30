@@ -6,12 +6,12 @@ kernelspec:
 
 # Getting started
 
-In sciax, a function is written as a formula. It can then be evaluated, differentiated,
+In Sciax, a function is written as a formula. It can then be evaluated, differentiated,
 and combined with other functions.
 
 ## Install
 
-sciax requires Python 3.12 or newer:
+Sciax requires Python 3.12 or newer:
 
 ```bash
 pip install sciax

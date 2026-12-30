@@ -102,7 +102,7 @@ print("column:", loss(inputs, [[2.0], [4.0], [6.0]]))
 The model fits the data exactly, so the loss should be 0. For a NumPy array of shape
 (n, 1), `targets[:, 0]` gives the list.
 
-## Using `jax.jit` instead of sciax's `jit`
+## Using `jax.jit` instead of Sciax's `jit`
 
 `jax.jit` uses the values that the arrays have when the function is compiled, and ignores
 later changes:
@@ -122,7 +122,7 @@ print("sciax.jit:", compiled_by_sciax(1.0))
 
 ## Random numbers in a compiled function
 
-sciax has no functions for random numbers, except for `nn.init`. The examples use NumPy.
+Sciax has no functions for random numbers, except for `nn.init`. The examples use NumPy.
 Its random numbers must be created outside of compiled functions, because `jit` runs the
 Python code only while it compiles the function:
 
@@ -142,7 +142,7 @@ in [](examples/nonlinear-pdes.md).
 
 ## Single precision
 
-Like JAX, sciax uses single precision by default, which is accurate to about 7 digits.
+Like JAX, Sciax uses single precision by default, which is accurate to about 7 digits.
 Smaller differences are lost:
 
 ```{code-cell}
@@ -199,7 +199,7 @@ print("a:   ", a)
 print("f(1):", f(1.0))
 ```
 
-`a -= 0.5` would have the same effect, so sciax raises an error for it.
+`a -= 0.5` would have the same effect, so Sciax raises an error for it.
 
 Only variables can be changed. Everything computed from them is an expression, including
 single items:

@@ -1,13 +1,13 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://abhasdeva.github.io/sciax/_static/logo-dark.svg">
-  <img src="https://abhasdeva.github.io/sciax/_static/logo-light.svg" alt="The sciax logo: the name written as a function call, scia(x)" width="300">
+  <img src="https://abhasdeva.github.io/sciax/_static/logo-light.svg" alt="The Sciax logo: the name written as a function call, scia(x)" width="300">
 </picture>
 
-# sciax
+# Sciax
 
 **Scientific computing with JAX that reads like math.**
 
-sciax is a small symbolic library built on [JAX](https://github.com/jax-ml/jax). It
+Sciax is a small symbolic library built on [JAX](https://github.com/jax-ml/jax). It
 expresses neural networks and differential equations in Python in a form close to their
 mathematical notation.
 
@@ -39,7 +39,7 @@ which determines the weights of the network and `k` together.
   that contains a weight uses its current value.
 - Functions, gradients, and training steps can be compiled with JAX.
 
-> **Early version.** sciax is an experiment, and its API will change. It has one
+> **Early version.** Sciax is an experiment, and its API will change. It has one
 > layer type and two optimizers, and it has only been tried on small problems on a CPU.
 
 **[Read the documentation](https://abhasdeva.github.io/sciax/)** for examples and the
@@ -47,7 +47,7 @@ API reference.
 
 ## Installation
 
-sciax requires Python 3.12 or newer.
+Sciax requires Python 3.12 or newer.
 
 ```bash
 pip install sciax
@@ -87,7 +87,7 @@ y = argument(1)
 loss = mean((model - y) ** 2)
 
 params = arrays(model)  # all the weights, as one vector
-grad = jit(derivative(loss, wrt=params))  # sciax's jit, since jax.jit keeps old weights
+grad = jit(derivative(loss, wrt=params))  # Sciax's jit, since jax.jit keeps old weights
 
 inputs = array([[0, 0], [0, 1], [1, 0], [1, 1]])
 targets = array([0, 1, 1, 0])

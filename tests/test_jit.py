@@ -10,7 +10,7 @@ from sciax import argument, array, jit
 def test_follows_changes():
     """A compiled function uses the current value of an array.
 
-    `jax.jit` would keep the value from when it was compiled. That is why sciax has its
+    `jax.jit` would keep the value from when it was compiled. That is why Sciax has its
     own version.
     """
     k = array(1.0)
@@ -90,7 +90,7 @@ def test_arrays_are_restored_after_an_error():
 
 
 def test_jax_jit_cannot_change_arrays():
-    """Changing an array in `jax.jit` gives an error that names sciax's `jit`."""
+    """Changing an array in `jax.jit` gives an error that names Sciax's `jit`."""
     k = array(1.0)
 
     @jax.jit

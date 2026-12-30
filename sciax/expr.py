@@ -21,7 +21,7 @@ class Expr:
     Create the arguments of a function with `argument` and arrays with `array`,
     and combine them with operators and the functions in `sciax`. Anything that
     contains arguments is a `Function`, and anything else is an `Array`. Construct
-    an `Expr` directly only to use an operation that sciax doesn't provide. The
+    an `Expr` directly only to use an operation that Sciax doesn't provide. The
     result is a `Function` or an `Array` by the same rule.
 
     The structure of an expression never changes, but its arrays can be given new

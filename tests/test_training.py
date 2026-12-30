@@ -39,7 +39,7 @@ def test_compiled_training_step():
 def test_find_an_unknown_constant():
     """Solve u' = -k*u with u(0) = 1, and find the unknown k = 0.7 from measurements.
 
-    This is the main use of sciax in one small test: u contains a network, the equation
+    This is the main use of Sciax in one small test: u contains a network, the equation
     contains its derivative, and Adam fits the network and k together.
     """
     t = argument(0)

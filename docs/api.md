@@ -14,7 +14,7 @@ set for arrays created with `array`, with `arrays`, or by a layer.
 | {py:func}`arrays <sciax.arrays>` | joins all arrays of an expression in one vector |
 | {py:func}`derivative <sciax.derivative>` | differentiates an expression |
 | {py:func}`jit <sciax.jit>` | compiles a function |
-| {py:class}`Expr <sciax.Expr>` | defines an operation that sciax does not provide |
+| {py:class}`Expr <sciax.Expr>` | defines an operation that Sciax does not provide |
 | [Math functions](api/sciax.md#math-functions) | `sin`, `exp`, `sqrt`, and others |
 | {py:func}`sum <sciax.sum>`, {py:func}`mean <sciax.mean>` | combine the numbers of each point, or all points |
 

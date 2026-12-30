@@ -4,11 +4,11 @@ kernelspec:
   name: python3
 ---
 
-# sciax
+# Sciax
 
 **Scientific computing with JAX that reads like math.**
 
-sciax expresses neural networks and differential equations in Python in a form close to
+Sciax expresses neural networks and differential equations in Python in a form close to
 their mathematical notation. This example solves $u' = -2u$ with $u(0) = 1$, using a
 small neural network:
 
@@ -89,7 +89,7 @@ All functions, by module.
 
 ## Current limits
 
-sciax is at an early stage:
+Sciax is at an early stage:
 
 - The API can change with every version until 1.0. The [](changelog.md) lists the changes.
 - There is one type of layer, `nn.linear`, and there are two optimizers.

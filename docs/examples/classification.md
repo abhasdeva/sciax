@@ -7,7 +7,7 @@ kernelspec:
 # Classification
 
 This example trains a neural network to assign points to one of two classes. A network in
-sciax is a formula, like any other expression. It is written without classes, and its
+Sciax is a formula, like any other expression. It is written without classes, and its
 weights are variables like the parameters in [](regression.md). The example covers
 
 - arguments with several components,
@@ -75,7 +75,7 @@ $$
 h = \tanh(p\,w_1 + b_1), \qquad m = \sigma(h\,w_2 + b_2)
 $$
 
-In sciax:
+In Sciax:
 
 ```{code-cell}
 layer = nn.linear(p, 16)

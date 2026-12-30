@@ -7,7 +7,7 @@ kernelspec:
 # Physics-informed neural networks (PINNs)
 
 A physics-informed neural network is trained to satisfy a differential equation.
-In sciax, the equation is written as a formula that contains the network and its
+In Sciax, the equation is written as a formula that contains the network and its
 derivatives. This example covers
 
 - the components of an argument as coordinates,

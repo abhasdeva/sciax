@@ -112,7 +112,7 @@ print(G(rows, sensors).shape)
 ```
 
 Without the additional axis, 200 functions and 50 points would not fit together. In a
-table, sciax evaluates the branch once for each function and the trunk once for each
+table, Sciax evaluates the branch once for each function and the trunk once for each
 point, and not for each of the 10,000 combinations.
 
 ## An equation as the loss

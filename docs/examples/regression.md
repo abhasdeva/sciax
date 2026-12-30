@@ -6,7 +6,7 @@ kernelspec:
 
 # Regression
 
-Regression estimates the parameters of a model from data. In sciax, parameters are
+Regression estimates the parameters of a model from data. In Sciax, parameters are
 variables that formulas refer to. An expression always uses their current values, so a
 model does not have to be rebuilt or passed its parameters after an update. This example
 covers
@@ -119,7 +119,7 @@ grad = jit(grad)
 ```
 
 The compiled function still follows changes of `a` and `b`. This requires the `jit` from
-sciax: `jax.jit` would keep the values that they have at the time of compilation.
+Sciax: `jax.jit` would keep the values that they have at the time of compilation.
 
 ## Parameter updates
 

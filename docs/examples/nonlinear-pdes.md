@@ -6,7 +6,7 @@ kernelspec:
 
 # Nonlinear PDEs
 
-A nonlinear equation is written in sciax in the same way as a linear one. Its solution
+A nonlinear equation is written in Sciax in the same way as a linear one. Its solution
 can be harder to approximate, because it may contain steep fronts. This example covers
 
 - nonlinear terms in an equation,
