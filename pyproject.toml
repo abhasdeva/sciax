@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "sciax"
 version = "0.1.0"
-description = "Scientific computing with JAX that reads like math"
+description = "Scientific computing as a function of x: formulas that read like math and run like JAX"
 readme = "README.md"
 license = "BSD-3-Clause"
 license-files = ["LICENSE"]

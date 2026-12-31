@@ -5,7 +5,9 @@
 
 # Sciax
 
-**Scientific computing with JAX that reads like math.**
+**Scientific computing as a function of x.**
+
+Formulas that read like math and run like JAX.
 
 Sciax is a small symbolic library built on [JAX](https://github.com/jax-ml/jax). It
 expresses neural networks and differential equations in Python in a form close to their

@@ -6,7 +6,9 @@ kernelspec:
 
 # Sciax
 
-**Scientific computing with JAX that reads like math.**
+**Scientific computing as a function of x.**
+
+Formulas that read like math and run like JAX.
 
 Sciax expresses neural networks and differential equations in Python in a form close to
 their mathematical notation. This example solves $u' = -2u$ with $u(0) = 1$, using a
