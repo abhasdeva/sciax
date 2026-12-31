@@ -41,7 +41,7 @@ from math import pi
 import matplotlib.pyplot as plt
 import numpy as np
 
-from sciax import argument, arrays, jit, mean, nn, optim, sum, tanh
+from sciax import argument, arrays, mean, nn, optim, sum, tanh
 from sciax import derivative as D
 
 rng = np.random.default_rng(0)
@@ -72,7 +72,7 @@ A DeepONet consists of two networks. The *branch* depends on the function, and t
 factor $x$ ensures that $G(f; 0) = 0$:
 
 $$
-G(f; x) = x \sum_{i=1}^{40} \mathrm{branch}_i(f)\;\mathrm{trunk}_i(x)
+G(f; x) = x \sum_{i=1}^{20} \mathrm{branch}_i(f)\;\mathrm{trunk}_i(x)
 $$
 
 The function and the point are two arguments with different shapes:
@@ -81,14 +81,14 @@ The function and the point are two arguments with different shapes:
 f = argument(0, shape=50)
 x = argument(1)
 
-branch = nn.linear(tanh(nn.linear(f, 40)), 40)
-trunk = tanh(nn.linear(tanh(nn.linear(x, 40)), 40))
+branch = nn.linear(tanh(nn.linear(f, 20)), 20)
+trunk = tanh(nn.linear(tanh(nn.linear(x, 20)), 20))
 G = x * sum(branch * trunk)
 
 nn.init(G, seed=0)
 ```
 
-`branch * trunk` has 40 numbers for each $f$ and $x$, and `sum` adds them up.
+`branch * trunk` has 20 numbers for each $f$ and $x$, and `sum` adds them up.
 
 ## Every function with every point
 
@@ -128,18 +128,20 @@ loss = mean((D(G, x) - value) ** 2)
 ```
 
 The derivative is taken with respect to `x`, while the function `f` is fixed. The mean
-goes over the whole table, which means every function at every point. The training loop
-has the same form as in the other examples:
+goes over the whole table, which means every function at every point.
+
+The network is small, and the data is the same in every step. This suits
+`optim.ssbroyden`, which is described in [](nonlinear-pdes.md) and has no learning
+rate:
 
 ```{code-cell}
 params = arrays(G)
-grad = jit(D(loss, wrt=params))
-direction = optim.adam(params)
+step = optim.ssbroyden(loss, params)
 
-for n in range(3001):
-    if n % 1000 == 0:
-        print(f"Step {n:4d}: loss {loss(rows, sensors, functions):.6f}")
-    params.value -= 0.003 * direction(grad(rows, sensors, functions))
+for n in range(301):
+    if n % 100 == 0:
+        print(f"Step {n:3d}: loss {loss(rows, sensors, functions):.6f}")
+    params.value -= step(rows, sensors, functions)
 ```
 
 If the integrals are known, for example from measurements or simulations, they can be
