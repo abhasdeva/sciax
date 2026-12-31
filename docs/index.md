@@ -6,13 +6,67 @@ kernelspec:
 
 # Sciax
 
-**Scientific computing as a function of x.**
+::::{div} banner
+```{image} _static/logo-dark.svg
+:alt: Sciax
+:width: 190px
+```
 
-Formulas that read like math and run like JAX.
+:::{div} tagline
+Scientific computing as a function of *x*
+:::
 
-Sciax expresses neural networks and differential equations in Python in a form close to
-their mathematical notation. This example solves $u' = -2u$ with $u(0) = 1$, using a
-small neural network:
+Sciax is a symbolic Python library for neural networks and differential equations, built
+on JAX.
+::::
+
+::::{grid} 1 1 3 3
+:class-container: features
+:gutter: 4
+
+:::{grid-item}
+**Formulas**
+
+Models, losses, and derivatives are functions that can be called, combined, and
+differentiated again.
+:::
+
+:::{grid-item}
+**No classes**
+
+A layer is a function applied to an expression, and brings its own weights.
+:::
+
+:::{grid-item}
+**Equations and data**
+
+A loss can contain derivatives, measurements, and unknown constants.
+:::
+::::
+
+::::{grid} 1 1 3 3
+:class-container: buttons
+:gutter: 3
+
+:::{grid-item-card} {octicon}`rocket;2.5em` Getting started
+:link: getting-started
+:link-type: doc
+:::
+
+:::{grid-item-card} {octicon}`beaker;2.5em` Examples
+:link: examples/regression
+:link-type: doc
+:::
+
+:::{grid-item-card} {octicon}`book;2.5em` API reference
+:link: api
+:link-type: doc
+:::
+::::
+
+## A first example
+
+This code solves $u' = -2u$ with $u(0) = 1$, using a small neural network:
 
 ```{code-cell}
 import numpy as np
@@ -41,42 +95,6 @@ for _ in range(100):
 print("network:", u(0.5))
 print("exact:  ", np.exp(-1.0))
 ```
-
-::::{grid} 1 1 3 3
-:gutter: 3
-
-:::{grid-item-card} Getting started
-:link: getting-started
-:link-type: doc
-
-Installation, functions, and derivatives.
-:::
-
-:::{grid-item-card} Examples
-:link: examples/regression
-:link-type: doc
-
-From fitting a curve to networks that solve equations.
-:::
-
-:::{grid-item-card} API reference
-:link: api
-:link-type: doc
-
-All functions, by module.
-:::
-::::
-
-## Features
-
-- **Formulas:** models, losses, and derivatives are functions that can be called,
-  combined, and differentiated again.
-- **Networks without classes:** a layer is a function applied to an expression, and every
-  expression that contains a weight uses its current value.
-- **Equations and data together:** a loss can contain derivatives, measurements, and
-  unknown constants.
-- **Speed:** functions, gradients, and training steps are compiled with
-  [JAX](https://docs.jax.dev).
 
 ## Examples
 

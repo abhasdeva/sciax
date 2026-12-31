@@ -32,6 +32,8 @@ html_theme_options = {
     "repository_url": "https://github.com/abhasdeva/sciax",
     "use_repository_button": True,
     "navbar_persistent": [],  # the sidebar already has a search box
+    # The home page has no contents on the right, so that its banner is wide.
+    "secondary_sidebar_items": {"**": ["page-toc"], "index": []},
 }
 
 # Run the code in every page, and stop if any of it fails.

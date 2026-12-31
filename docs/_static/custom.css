@@ -10,3 +10,75 @@ html[data-theme="dark"] div.cell:not(.tag_keep-colors) div.cell_output img {
   background: none !important;
   filter: invert(0.93) hue-rotate(180deg) !important;
 }
+
+/* The home page has a banner in place of the title. */
+body:has(.banner) .bd-article-container {
+  max-width: 62rem !important;
+  margin-inline: auto;
+}
+
+body:has(.banner) h1,
+body:has(.banner) .prev-next-footer {
+  display: none;
+}
+
+.banner {
+  margin-top: 1rem;
+  padding: 2.5rem 52% 2.5rem 2.5rem;
+  border-radius: 1rem;
+  color: #f3f4f6;
+  background:
+    url("banner.svg") right 1.5rem center / 47% auto no-repeat,
+    linear-gradient(90deg, #14171f, #262b3d);
+}
+
+.banner img {
+  margin-bottom: 1.25rem;
+  background: none !important;
+  filter: none !important;
+}
+
+.banner p {
+  margin-bottom: 0;
+}
+
+.tagline {
+  margin-bottom: 0.9rem;
+  font-size: 1.7rem;
+  line-height: 1.25;
+}
+
+.tagline em {
+  color: #ff8a4f;
+  font-family: serif;
+  font-size: 1.15em;
+}
+
+.features {
+  margin: 2rem 0 1rem !important;
+}
+
+.features p:first-child {
+  margin-bottom: 0.4rem;
+  font-size: 1.25rem;
+}
+
+.buttons .sd-card {
+  border: 1px solid var(--pst-color-border);
+  border-radius: 0.75rem;
+  text-align: center;
+}
+
+.buttons svg {
+  display: block;
+  margin: 0.5rem auto 0.75rem;
+  color: #8b5cf6;
+}
+
+/* There is no room for the picture next to the text on small screens. */
+@media (max-width: 768px) {
+  .banner {
+    padding-right: 2.5rem;
+    background: linear-gradient(90deg, #14171f, #262b3d);
+  }
+}
