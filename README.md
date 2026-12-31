@@ -1,6 +1,6 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://abhasdeva.github.io/sciax/_static/logo-dark.svg">
-  <img src="https://abhasdeva.github.io/sciax/_static/logo-light.svg" alt="The Sciax logo: the name written as a function call, scia(x)" width="300">
+  <img src="https://abhasdeva.github.io/sciax/_static/logo-light.svg" alt="The Sciax logo: the name written as a function call, Scia(x)" width="300">
 </picture>
 
 # Sciax
