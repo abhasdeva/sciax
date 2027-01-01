@@ -4,6 +4,9 @@ kernelspec:
   name: python3
 ---
 
+```{title} Sciax: Scientific computing as a function of x
+```
+
 # Sciax
 
 ::::{div} banner
