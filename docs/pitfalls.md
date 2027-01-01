@@ -54,9 +54,9 @@ print("with sum:   ", (sum(slope**2) - u)([1.0, 2.0, 3.0]))
 print("without sum:", (slope**2 - u)([1.0, 2.0, 3.0]))
 ```
 
-A formula that is written for any number of dimensions, such as the squared length of a
-gradient, needs an argument with a shape. `shape=1` is a point with one number, and `sum`
-then adds up the numbers of each point.
+An expression that is written for any number of dimensions, such as the squared length of
+a gradient, needs an argument with a shape. `shape=1` is a point with one number, and
+`sum` then adds up the numbers of each point.
 
 ## A mean that changes with the other points
 

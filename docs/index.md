@@ -16,8 +16,8 @@ kernelspec:
 Scientific computing as a function of *x*
 :::
 
-Sciax is a symbolic Python library for neural networks and differential equations, built
-on JAX.
+Sciax is a Python library that expresses neural networks and differential equations in a
+form close to their mathematical notation.
 ::::
 
 ::::{grid} 1 1 3 3
@@ -25,22 +25,21 @@ on JAX.
 :gutter: 4
 
 :::{grid-item}
-**Formulas**
+**Composable functions**
 
-Models, losses, and derivatives are functions that can be called, combined, and
-differentiated again.
+Models, losses, and derivatives can be called, combined, and differentiated.
 :::
 
 :::{grid-item}
 **No classes**
 
-A layer is a function applied to an expression, and brings its own weights.
+Networks, equations, and losses can be written in a few lines of code, without a class.
 :::
 
 :::{grid-item}
-**Equations and data**
+**JIT compilation**
 
-A loss can contain derivatives, measurements, and unknown constants.
+Models, gradients, and training steps can be compiled into fast machine code with JAX.
 :::
 ::::
 
@@ -100,7 +99,7 @@ print("exact:  ", np.exp(-1.0))
 
 | Example | Topic |
 |---|---|
-| [](examples/regression.md) | fitting the parameters of a formula |
+| [](examples/regression.md) | fitting the parameters of a function |
 | [](examples/classification.md) | training a neural network on labeled points |
 | [PINNs](examples/pinns.md) | solving the heat equation with a neural network |
 | [Inverse PINNs](examples/inverse-pinns.md) | estimating an unknown constant of a PDE from measurements |
@@ -111,11 +110,12 @@ print("exact:  ", np.exp(-1.0))
 
 Sciax is at an early stage:
 
-- The API can change with every version until 1.0. The [](changelog.md) lists the changes.
-- There is one type of layer, `nn.linear`, and there are two optimizers.
-- It has only been used for small problems on a CPU, and has not been tested on a GPU.
+- The API can change significantly between versions. The [](changelog.md) lists the changes.
+- Only one type of layer, `nn.linear`, and two optimizers are supported right now.
+- Sciax has only been tested on small problems on a CPU. Larger problems and GPUs remain
+  untested.
 
-Problems and suggestions can be reported on
+Bug reports, feature requests, and suggestions are welcome on
 [GitHub](https://github.com/abhasdeva/sciax/issues).
 
 ```{toctree}

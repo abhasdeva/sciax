@@ -7,7 +7,7 @@
 
 **Scientific computing as a function of x.**
 
-Sciax is a small symbolic library built on [JAX](https://github.com/jax-ml/jax). It
+Sciax is a small library built on [JAX](https://github.com/jax-ml/jax). It
 expresses neural networks and differential equations in Python in a form close to their
 mathematical notation.
 
@@ -115,7 +115,7 @@ params.value -= step(inputs, targets)
 ## Examples
 
 - [Regression](https://abhasdeva.github.io/sciax/examples/regression.html): fitting the
-  parameters of a formula
+  parameters of a function
 - [Classification](https://abhasdeva.github.io/sciax/examples/classification.html):
   training a neural network on labeled points
 - [PINNs](https://abhasdeva.github.io/sciax/examples/pinns.html): solving the heat

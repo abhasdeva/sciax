@@ -7,8 +7,8 @@ kernelspec:
 # Classification
 
 This example trains a neural network to assign points to one of two classes. A network in
-Sciax is a formula, like any other expression. It is written without classes, and its
-weights are variables like the parameters in [](regression.md). The example covers
+Sciax is an expression like any other. It is written without classes, and its weights are
+variables like the parameters in [](regression.md). The example covers
 
 - arguments with several components,
 - layers and activation functions from `nn`,
@@ -123,9 +123,9 @@ bias.
 
 ## Training
 
-The loss, its gradient, and the training loop have the same form as for a formula with two
-parameters. Cross-entropy is the more common loss for classification, but the mean squared
-error is sufficient for this example:
+The loss, its gradient, and the training loop have the same form as for a function with
+two parameters. Cross-entropy is the more common loss for classification, but the mean
+squared error is sufficient for this example:
 
 ```{code-cell}
 y = argument(1)

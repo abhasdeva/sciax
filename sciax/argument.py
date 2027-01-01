@@ -139,8 +139,8 @@ def argument(position: int = 0, shape: int | tuple[int, ...] = ()) -> Argument:
     An argument is one point, which is a single number unless it has a shape. To pass
     several points at once, use an array with extra leading axes. The function and its
     derivatives are then computed for each point separately. Only `sum` and `mean` can
-    combine different points. Any other formula that combines them needs an argument that
-    contains all of them, such as `argument(shape=(20, 2))` for 20 points in R^2.
+    combine different points. Any other expression that combines them needs an argument
+    that contains all of them, such as `argument(shape=(20, 2))` for 20 points in R^2.
 
     Args:
         position: Position among the arguments, starting at 0, which is the default

@@ -6,8 +6,8 @@ kernelspec:
 
 # Getting started
 
-In Sciax, a function is written as a formula. It can then be evaluated, differentiated,
-and combined with other functions.
+In Sciax, a function is written as an expression. It can then be evaluated,
+differentiated, and combined with other functions.
 
 ## Install
 
@@ -20,7 +20,7 @@ pip install sciax
 ## Write a function
 
 The function $u(x, t) = x\,t + \sin(x)$ is written in two steps: the arguments `x` and
-`t`, and then the formula:
+`t`, and then the expression:
 
 ```{code-cell}
 from sciax import argument, derivative, sin
@@ -34,7 +34,7 @@ u = x * t + sin(x)
 The value `0` or `1` is the position of the argument in a call. Each of these arguments
 is a single number.
 
-`u` is a symbolic expression. Calling it evaluates the formula:
+`u` is a function. Calling it gives its value:
 
 ```{code-cell}
 print(u(3.0, 5.0))
@@ -109,7 +109,7 @@ print(end(5.0))
 ## Use points with several numbers
 
 `shape=2` makes an argument a point with two numbers. Unpacking it gives its components.
-Formulas can contain the components or the whole point:
+Expressions can contain the components or the whole point:
 
 ```{code-cell}
 from sciax import mean, sum

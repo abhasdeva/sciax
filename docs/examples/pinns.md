@@ -7,11 +7,11 @@ kernelspec:
 # Physics-informed neural networks (PINNs)
 
 A physics-informed neural network is trained to satisfy a differential equation.
-In Sciax, the equation is written as a formula that contains the network and its
+In Sciax, the equation is written as an expression that contains the network and its
 derivatives. This example covers
 
 - the components of an argument as coordinates,
-- formulas that combine a network with known functions,
+- expressions that combine a network with known functions,
 - derivatives with respect to coordinates, including higher derivatives,
 - losses that contain derivatives.
 
@@ -30,7 +30,7 @@ initial temperature is $\sin(\pi x)$.
 ## Coordinates
 
 The argument is a point $(x, t)$. Unpacking it gives the coordinates `x` and `t`, which
-are functions of the point and can be used in formulas and in derivatives:
+are functions of the point and can be used in expressions and in derivatives:
 
 ```{code-cell}
 from math import pi
@@ -44,7 +44,7 @@ p = argument(shape=2)
 x, t = p
 ```
 
-## Networks in formulas
+## Networks in expressions
 
 A network can be combined with other functions of the same argument. This makes it
 possible to build the initial and boundary conditions into the solution:

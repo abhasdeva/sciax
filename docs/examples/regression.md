@@ -7,9 +7,9 @@ kernelspec:
 # Regression
 
 Regression estimates the parameters of a model from data. In Sciax, parameters are
-variables that formulas refer to. An expression always uses their current values, so a
-model does not have to be rebuilt or passed its parameters after an update. This example
-covers
+variables that can be used in expressions. An expression always uses their current values,
+so a model does not have to be rebuilt or passed its parameters after an update. This
+example covers
 
 - `array`, which creates parameters,
 - `mean`, for functions of a whole dataset,
@@ -17,8 +17,8 @@ covers
 - `jit`, which compiles a function,
 - updates through `.value`.
 
-The same features are used for every model, from a formula with two parameters to a neural
-network.
+The same features are used for every model, from a function with two parameters to a
+neural network.
 
 ## Problem
 
@@ -50,8 +50,8 @@ plt.show()
 
 ## Parameters as variables
 
-`array` creates a parameter with an initial value, here 0 for both. The model is a formula
-that contains the parameters and an argument:
+`array` creates a parameter with an initial value, here 0 for both. The model is an
+expression that contains the parameters and an argument:
 
 ```{code-cell}
 from sciax import argument, array, arrays, derivative, exp, jit, mean

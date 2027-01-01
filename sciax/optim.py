@@ -72,7 +72,7 @@ def ssbroyden(loss: Function | Array, params: Array) -> Callable[..., jax.Array]
     previous steps, and chooses the direction from it. The length of a step is found by
     evaluating the loss at several points, so there is no learning rate.
 
-    It suits small networks and formulas that need an accurate solution, such as
+    It suits small networks and expressions that need an accurate solution, such as
     networks that solve a differential equation. It works best after some steps with
     `adam`, and with the same data in many successive steps. For large networks or a
     different batch of data in every step, use `adam`: the estimate is a matrix with
